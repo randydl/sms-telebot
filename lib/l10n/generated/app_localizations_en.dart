@@ -203,25 +203,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filters => 'Filters';
 
   @override
-  String get filters_off => 'Off';
+  String get filters_sms =>
+      'SMS';
 
   @override
-  String get filters_whitelist => 'Whitelist';
+  String get filters_call =>
+      'Calls';
 
   @override
-  String get filters_blacklist => 'Blacklist';
+  String get filters_push =>
+      'Push notifications';
+  @override
+  String get filters_showAll => 'Show all apps';
 
   @override
-  String get filters_sender => 'Sender';
+  String get filters_emptyEvents =>
+      'Enable the events to forward in the settings first';
 
   @override
-  String get filters_senderInfo => 'Add filters for numbers or names';
-
-  @override
-  String get filters_text => 'Message';
-
-  @override
-  String get filters_textInfo => 'Add text filters';
+  String filters_pushCount(Object selected, Object total) {
+    return 'Selected: $selected / $total';
+  }
 
   @override
   String get options => 'Options';
@@ -264,10 +266,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_forwardPushes => 'Push notifications';
 
   @override
-  String get settings_notifyLowBattery => 'Low battery';
-
-  @override
-  String get settings_notifyChargerState => 'Charger connection';
+  String get settings_onlyWhenLocked =>
+      'Forward only when locked';
 
   @override
   String get settings_enableForeground => 'Always run in background';
@@ -300,37 +300,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_deviceLabelInfo => 'Default: no label';
 
   @override
-  String get pushed_apps => 'Applications';
-
-  @override
-  String get pushed_search => 'Search';
-
-  @override
-  String pushed_total(Object count) {
-    return 'Total: $count';
-  }
-
-  @override
-  String pushed_selected(Object count) {
-    return 'Selected: $count';
-  }
-
-  @override
-  String get pushed_notFound => 'Apps not found';
-
-  @override
   String get help_about => 'About';
 
   @override
   String get help_appInfo =>
-      'Smart forwarding of incoming SMS and calls, push notifications, and battery status alerts.';
+      'Smart forwarding of incoming SMS, calls, and push notifications.';
 
   @override
   String get help_info => 'Intro';
 
   @override
   String get help_info_01 =>
-      'Forward messages to Telegram, ntfy, email, or via SMS. Configure multiple destinations easily!';
+      'Forward messages to Telegram, ntfy, Gotify, email, or via SMS. Configure multiple destinations easily!';
 
   @override
   String get help_info_02 =>
@@ -342,11 +323,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get help_opts_01 =>
-      'First, select the events you wish to track; for push notifications, select the relevant apps. The app generates and forwards messages for each event based on your rules.';
+      'First, select the events you wish to track. The app generates and forwards messages for each event based on your rules.';
 
   @override
   String get help_opts_02 =>
-      'Permanent background mode improves delivery reliability (especially for system notifications) but uses more battery. A persistent notification will appear in the notification shade. Enable only when necessary.';
+      'Permanent background mode improves delivery reliability but uses more battery. A persistent notification will appear in the notification shade. Enable only when necessary.';
 
   @override
   String get help_opts_03 =>
@@ -405,6 +386,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'The official ntfy.sh server is used by default, but you can specify a custom server.';
 
   @override
+  String get gotify_server => 'Server URL';
+
+  @override
+  String get gotify_token => 'App token';
+
+  @override
+  String get gotify_tokenInfo => 'Create an app in Gotify and copy its token';
+
+  @override
+  String get gotify_priority => 'Priority';
+
+  @override
+  String get help_gotify_01 => 'In Gotify, open Apps and create an application; copy the generated token.';
+
+  @override
+  String get help_gotify_02 => 'Add a Gotify rule, enter your server URL (e.g. https://gotify.example.com) and the app token.';
+
+  @override
   String get help_smtp_01 =>
       'It is recommended to create a dedicated email account (not an alias) for forwarding. This is especially relevant for Gmail and similar providers.';
 
@@ -429,23 +428,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get help_filters_01 =>
-      'For any rule, you can set filters for sender or message text. A filter is triggered if a sender number/name or text contains the specified keywords.';
+      'Each rule has its own filter tab: check the event types it forwards — SMS, calls, and push notifications.';
 
   @override
   String get help_filters_02 =>
-      'Choose between Whitelist (forward if at least one filter matches) or Blacklist (block if any filter matches). Note: Whitelist with no filters blocks all messages.';
+      'Only event types enabled in Settings → Events to forward are shown here.';
 
   @override
   String get help_filters_03 =>
-      'Wrap patterns in // for regex syntax. Example: /^\\d*555\$/ matches all numbers ending in 555.';
+      'Push notifications can be expanded to pick apps; while the parent box is fully checked, newly installed apps are included automatically.';
 
   @override
   String get help_filters_04 =>
-      'Check your filters by entering a sample sender or message text and tapping the test button to see if it matches.';
+      'A rule with nothing checked forwards nothing.';
 
   @override
   String get help_filters_05 =>
-      'The specified filters apply to all event types, not just incoming SMS.';
+      'Changes take effect after tapping Save.';
 
   @override
   String get help_options_01 =>
@@ -466,9 +465,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get consent_item_03 =>
       'Sensitive permissions are requested only when you enable the corresponding features.';
-
-  @override
-  String get consent_details => 'Learn more: ';
 
   @override
   String get consent_privacyPolicy => 'Privacy Policy';

@@ -4,7 +4,11 @@
 package com.teslor.sms_telebot
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.provider.Settings
+import android.util.Base64
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -13,6 +17,7 @@ import androidx.work.WorkManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -80,43 +85,10 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
-                    "checkFilters" -> {
-                        val mode = call.argument<Int>("mode") ?: 0
-                        val sender = call.argument<String>("sender") ?: ""
-                        val body = call.argument<String>("body") ?: ""
-                        val whitelistSenders = call.argument<List<String>>("whitelistSenders") ?: emptyList()
-                        val whitelistBody = call.argument<List<String>>("whitelistBody") ?: emptyList()
-                        val blacklistSenders = call.argument<List<String>>("blacklistSenders") ?: emptyList()
-                        val blacklistBody = call.argument<List<String>>("blacklistBody") ?: emptyList()
-
-                        val lists = MessageFilters.Lists(
-                            whitelistSenders = whitelistSenders,
-                            whitelistBody = whitelistBody,
-                            blacklistSenders = blacklistSenders,
-                            blacklistBody = blacklistBody
-                        )
-
-                        val ok = MessageFilters.checkFilters(
-                            mode = mode,
-                            sender = sender,
-                            body = body,
-                            filters = lists
-                        )
-
-                        result.success(ok)
-                    }
-                    "isValidRegex" -> {
-                        val text = call.argument<String>("text") ?: ""
-                        val isValid = MessageFilters.isValidRegex(text)
-                        result.success(isValid)
-                    }
-
                     "previewFormat" -> {
                         val sets = (call.argument<Map<String, String>>("sets") ?: emptyMap()) + mapOf(
                             "l10nSms" to getString(R.string.sms),
                             "l10nCall" to getString(R.string.call),
-                            "l10nBattery" to getString(R.string.battery),
-                            "l10nLowBattery" to getString(R.string.low_battery),
                         )
                         try {
                             result.success(MessageHelpers.previewFormat(sets))
@@ -200,23 +172,41 @@ class MainActivity : FlutterActivity() {
                     }
 
                     "getInstalledApps" -> {
+                        val includeAll = call.argument<Boolean>("all") ?: false
+
                         lifecycleScope.launch(Dispatchers.IO) {
                             try {
                                 val pm = packageManager
-                                val intent = Intent(Intent.ACTION_MAIN).apply {
-                                    addCategory(Intent.CATEGORY_LAUNCHER)
+                                val appsInfo = if (includeAll) {
+                                    pm.getInstalledApplications(0).mapNotNull { appInfo ->
+                                        val pkg = appInfo.packageName
+                                        if (pkg == packageName) return@mapNotNull null
+                                        mapOf(
+                                            "packageName" to pkg,
+                                            "name" to appInfo.loadLabel(pm).toString().ifBlank { pkg },
+                                            "icon" to loadAppIcon { appInfo.loadIcon(pm) }
+                                        )
+                                    }
+                                } else {
+                                    val intent = Intent(Intent.ACTION_MAIN).apply {
+                                        addCategory(Intent.CATEGORY_LAUNCHER)
+                                    }
+                                    pm.queryIntentActivities(intent, 0).mapNotNull { appInfo ->
+                                        val pkg = appInfo.activityInfo.packageName
+                                        if (pkg == packageName) return@mapNotNull null
+                                        mapOf(
+                                            "packageName" to pkg,
+                                            "name" to appInfo.loadLabel(pm).toString().ifBlank { pkg },
+                                            "icon" to loadAppIcon { appInfo.loadIcon(pm) }
+                                        )
+                                    }
                                 }
-                                val appsInfo = pm.queryIntentActivities(intent, 0)
-                                val appList = appsInfo.mapNotNull { appInfo ->
-                                    val pkg = appInfo.activityInfo.packageName
-                                    if (pkg == packageName) return@mapNotNull null
-                                    val name = appInfo.loadLabel(pm).toString()
-                                    mapOf("packageName" to pkg, "name" to name)
-                                }
-                                .distinctBy { it["packageName"] }
-                                .sortedBy { (it["name"] ?: "").lowercase() }
 
-                                result.success(appList)
+                                result.success(
+                                    appsInfo
+                                        .distinctBy { it["packageName"] }
+                                        .sortedBy { (it["name"] ?: "").lowercase() }
+                                )
                             } catch (e: Exception) {
                                 AppLog.e(TAG, "Failed to get installed apps", e)
                                 result.success(emptyList<Map<String, String>>())
@@ -229,6 +219,25 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /// App icon as a small PNG encoded to Base64, or null on failure
+    private fun loadAppIcon(loader: () -> Drawable?): String? {
+        return try {
+            val drawable = loader() ?: return null
+            val px = (48 * resources.displayMetrics.density).toInt().coerceAtLeast(48)
+            val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, px, px)
+            drawable.draw(canvas)
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            bitmap.recycle()
+            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        } catch (e: Exception) {
+            AppLog.d(TAG) { "Failed to load app icon: ${e.message}" }
+            null
+        }
     }
 
     private fun exportLogs(result: MethodChannel.Result) {

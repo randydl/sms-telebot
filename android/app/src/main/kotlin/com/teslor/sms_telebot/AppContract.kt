@@ -4,16 +4,13 @@
 package com.teslor.sms_telebot
 
 import android.content.Context
-import android.text.format.DateFormat
 import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,19 +63,15 @@ object MessageHelpers {
     private val dateFormatterCache = ConcurrentHashMap<String, DateTimeFormatter>()
     private val customFormatLock = Any()
 
+    private const val TIME_PATTERN = "yyyy-MM-dd HH:mm:ss"
+
     fun format(
         provider: String, type: String,
         sender: String, body: String, simInfo: String?, receivedAt: Long, sets: Map<String, String>,
     ): FormattedMessage {
         val dt = Instant.ofEpochMilli(receivedAt)
             .atZone(ZoneId.systemDefault()).toLocalDateTime()
-        val pattern = if (dt.toLocalDate() == LocalDate.now()) {
-            "HH:mm"
-        } else {
-            val currentLocale = Locale.getDefault()
-            DateFormat.getBestDateTimePattern(currentLocale, "ddMMHHmm")
-        }
-        val time = dt.format(DateTimeFormatter.ofPattern(pattern))
+        val time = dt.format(dateFormatterCache.getOrPut(TIME_PATTERN) { DateTimeFormatter.ofPattern(TIME_PATTERN) })
 
         val customFormatJson = sets["customFormatJson"].orEmpty()
         val deviceLabel = sets["deviceLabel"].orEmpty()
@@ -94,7 +87,7 @@ object MessageHelpers {
             else -> ""
         }
         val emoji = when (type) {
-            "sms" -> "💬" "call" -> "📞" "push" -> "🔔" "sys" -> "🔋" else -> "🤖"
+            "sms" -> "💬" "call" -> "📞" "push" -> "🔔" else -> "🤖"
         }
 
         val defaultFormattedMessage = when (provider) {
@@ -105,7 +98,7 @@ object MessageHelpers {
                 FormattedMessage("", "$emoji <b>$s</b> $text")
             }
 
-            SendProviderId.NTFY -> {
+            SendProviderId.NTFY, SendProviderId.GOTIFY -> {
                 val text = "🕒 $time$lb" + if (body.isNotBlank()) "\n$body" else ""
                 FormattedMessage("$emoji $sender", text)
             }
@@ -194,9 +187,8 @@ object MessageHelpers {
     fun previewFormat(sets: Map<String, String>): List<Map<String, String>> {
         val previews = mutableListOf<Map<String, String>>()
         for (provider in SendProviderId.list) {
-            for (type in listOf("sms", "call", "push", "sys")) {
+            for (type in listOf("sms", "call", "push")) {
                 val (sender, text) = when (type) {
-                    "sys" -> sets["l10nBattery"].orEmpty() to "${sets["l10nLowBattery"].orEmpty()}: 15%"
                     "call" -> "+12345678900" to ""
                     "push" -> "Gmail" to sets["l10nHello"].orEmpty()
                     else -> "+12345678900" to sets["l10nHello"].orEmpty()
@@ -244,19 +236,27 @@ object MessageHelpers {
 }
 
 object MessageFilters {
-    private val filterKeys =
-        listOf("whitelistSenders", "whitelistBody", "blacklistSenders", "blacklistBody")
+    // Event selection filters: checked event types plus an app selection for pushes.
+    // A rule with no saved filters (null) forwards everything.
+    private const val TYPE_PUSH = "push"
 
     data class Lists(
-        val whitelistSenders: List<String>,
-        val whitelistBody: List<String>,
-        val blacklistSenders: List<String>,
-        val blacklistBody: List<String>
+        val types: List<String>,
+        val pushAll: Boolean,
+        val pushInclude: List<String>,
+        val pushExclude: List<String>
+    )
+
+    private fun defaultLists() = Lists(
+        types = listOf("sms", "call"),
+        pushAll = true,
+        pushInclude = emptyList(),
+        pushExclude = emptyList()
     )
 
     fun fromJson(jsonStr: String?): Lists {
         if (jsonStr.isNullOrBlank()) {
-            return Lists(emptyList(), emptyList(), emptyList(), emptyList())
+            return defaultLists()
         }
 
         return try {
@@ -268,54 +268,23 @@ object MessageFilters {
             }
 
             Lists(
-                whitelistSenders = readList(filterKeys[0]),
-                whitelistBody = readList(filterKeys[1]),
-                blacklistSenders = readList(filterKeys[2]),
-                blacklistBody = readList(filterKeys[3])
+                types = readList("types"),
+                pushAll = json.optBoolean("pushAll", false),
+                pushInclude = readList("pushInclude"),
+                pushExclude = readList("pushExclude")
             )
         } catch (_: Exception) {
-            Lists(emptyList(), emptyList(), emptyList(), emptyList())
+            defaultLists()
         }
     }
 
-    fun checkFilters(mode: Int, sender: String, body: String, filters: Lists): Boolean {
-        return when (mode) {
-            0 -> true // filters off
-            1 -> { // whitelist
-                hasFilterMatches(sender, filters.whitelistSenders) || hasFilterMatches(body, filters.whitelistBody)
-            }
-            else -> { // blacklist
-                !hasFilterMatches(sender, filters.blacklistSenders) && !hasFilterMatches(body, filters.blacklistBody)
-            }
-        }
-    }
-
-    private fun hasFilterMatches(text: String, filters: List<String>): Boolean {
-        if (text.isBlank() || filters.isEmpty()) return false
-
-        for (filter in filters) {
-            if (isRegex(filter)) {
-                try {
-                    val regex = Regex(filter.substring(1, filter.length - 1))
-                    if (regex.containsMatchIn(text)) return true
-                } catch (_: Exception) {} // invalid regex -> ignore
-            } else {
-                if (text.contains(filter)) return true
-            }
-        }
-        return false
-    }
-
-    private fun isRegex(text: String): Boolean {
-        return text.length > 1 && text.startsWith("/") && text.endsWith("/")
-    }
-
-    fun isValidRegex(text: String): Boolean {
-        return try {
-            Regex(text.substring(1, text.length - 1))
-            true
-        } catch (_: Exception) {
-            false
+    fun checkFilters(type: String, pkg: String?, filters: Lists): Boolean {
+        if (type != TYPE_PUSH) return filters.types.contains(type)
+        val app = pkg ?: ""
+        return if (filters.pushAll) {
+            !filters.pushExclude.contains(app)
+        } else {
+            filters.pushInclude.contains(app)
         }
     }
 }

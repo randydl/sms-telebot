@@ -8,7 +8,6 @@ import '../styles.dart';
 import '../state.dart';
 import '../service.dart';
 import '../widgets/action_button.dart';
-import 'pushed_apps_page.dart';
 
 enum _FormatMenuAction { paste, preview, reset }
 
@@ -28,8 +27,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
   bool _forwardSms = false;
   bool _forwardCalls = false;
   bool _forwardPushes = false;
-  bool _notifyLowBattery = false;
-  bool _notifyChargerState = false;
+  bool _onlyWhenLocked = false;
   bool _enableForeground = false;
   bool _attachSimInfo = false;
   String _customFormatJson = '';
@@ -66,8 +64,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
     _forwardSms = appState.forwardSms;
     _forwardCalls = appState.forwardCalls;
     _forwardPushes = appState.forwardPushes;
-    _notifyLowBattery = appState.notifyLowBattery;
-    _notifyChargerState = appState.notifyChargerState;
+    _onlyWhenLocked = appState.onlyWhenLocked;
     _enableForeground = appState.enableForeground;
     _attachSimInfo = appState.attachSimInfo;
     _customFormatJson = appState.customFormatJson;
@@ -96,8 +93,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
       forwardSms: _forwardSms,
       forwardCalls: _forwardCalls,
       forwardPushes: _forwardPushes,
-      notifyLowBattery: _notifyLowBattery,
-      notifyChargerState: _notifyChargerState,
+      onlyWhenLocked: _onlyWhenLocked,
       enableForeground: _enableForeground,
       attachSimInfo: _attachSimInfo,
       customFormatJson: _customFormatJson,
@@ -186,6 +182,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                             Text(
                               switch (entry.key) {
                                 'telegram' => 'Telegram', 'smtp' => 'SMTP', 'sms' => 'SMS',
+                                'gotify' => 'Gotify',
                                 _ => entry.key,
                               },
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -302,54 +299,19 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                   },
                 ),
                 const Divider(height: 1),
-                ListTile(
+                SwitchListTile(
                   title: Text(l10n.settings_forwardPushes, style: _switchStyle),
                   contentPadding: _switchTilePadding,
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_forwardPushes)
-                        IconButton(
-                          icon: const Icon(Icons.apps_rounded, size: 22),
-                          tooltip: l10n.pushed_apps,
-                          style: IconButton.styleFrom(
-                            shape: const CircleBorder(),
-                            splashFactory: NoSplash.splashFactory,
-                            side: BorderSide(
-                              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                              width: 1.0,
-                            ),
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (context) => const PushedAppsPage()),
-                            );
-                          },
-                        ),
-                      Switch(value: _forwardPushes, onChanged: _togglePushes),
-                    ],
-                  ),
-                  onTap: _togglePushes,
+                  value: _forwardPushes,
+                  onChanged: _togglePushes,
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
-                  title: Text(l10n.settings_notifyLowBattery, style: _switchStyle),
+                  title: Text(l10n.settings_onlyWhenLocked, style: _switchStyle),
                   contentPadding: _switchTilePadding,
-                  value: _notifyLowBattery,
+                  value: _onlyWhenLocked,
                   onChanged: (value) {
-                    _notifyLowBattery = value;
-                    _onSettingChanged();
-                  },
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: Text(l10n.settings_notifyChargerState, style: _switchStyle),
-                  contentPadding: _switchTilePadding,
-                  value: _notifyChargerState,
-                  onChanged: (value) {
-                    _notifyChargerState = value;
+                    _onlyWhenLocked = value;
                     _onSettingChanged();
                   },
                 ),

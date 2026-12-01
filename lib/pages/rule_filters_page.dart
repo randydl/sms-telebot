@@ -1,7 +1,7 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/generated/app_localizations.dart';
-import '../constants.dart';
 import '../styles.dart';
 import '../state.dart';
 import '../service.dart';
@@ -15,245 +15,293 @@ class RuleFiltersPage extends StatefulWidget {
 }
 
 class _RuleFiltersPageState extends State<RuleFiltersPage> {
-  final GlobalKey<_ChipsWidgetState> _senderChipsKey = GlobalKey<_ChipsWidgetState>();
-  final GlobalKey<_ChipsWidgetState> _bodyChipsKey = GlobalKey<_ChipsWidgetState>();
+  Set<String> _types = {};
+  bool _pushAll = false;
+  Set<String> _pushInclude = {};
+  Set<String> _pushExclude = {};
 
-  int _filterMode = 0;
-  Map<String, List<String>> _filterLists = {};
+  List<Map<String, dynamic>> _allApps = [];
+  bool _showAll = false;
+  bool _isLoading = true;
+  bool _pushExpanded = false;
+  int _loadRequest = 0;
 
   bool _isInputChanged = false;
-  bool? _testResult;
   bool? _saveResult;
 
   @override
   void initState() {
     super.initState();
     final appState = context.read<AppState>();
+    _applyConfig(appState.filterConfig);
+    if (appState.forwardPushes) _loadApps();
+  }
 
-    _filterMode = appState.filterMode;
-    _filterLists = {
-      for (final key in filterKeys) key: List<String>.from(appState.filterLists[key] ?? const <String>[]),
-    };
+  void _applyConfig(Map<String, dynamic> config) {
+    _types = Set<String>.from(config['types'] ?? const []);
+    _pushAll = config['pushAll'] == true;
+    _pushInclude = Set<String>.from(config['pushInclude'] ?? const []);
+    _pushExclude = Set<String>.from(config['pushExclude'] ?? const []);
+  }
+
+  Map<String, dynamic> _currentConfig() => {
+        'types': _types.toList(),
+        'pushAll': _pushAll,
+        'pushInclude': _pushInclude.toList(),
+        'pushExclude': _pushExclude.toList(),
+      };
+
+  Future<void> _loadApps() async {
+    final request = ++_loadRequest;
+    final showAll = _showAll;
+    if (!_isLoading) setState(() => _isLoading = true);
+
+    final apps = await getInstalledAppsNative(all: showAll);
+    if (!mounted || request != _loadRequest) return;
+
+    setState(() {
+      _allApps = apps;
+      _isLoading = false;
+    });
+  }
+
+  void _toggleShowAll(bool value) {
+    setState(() => _showAll = value);
+    _loadApps();
   }
 
   void _markInputChanged() {
+    _isInputChanged = true;
+    _saveResult = null;
+  }
+
+  // ================================================================================
+  // Selection state
+  // ================================================================================
+
+  bool _isAppSelected(String pkg) =>
+      _pushAll ? !_pushExclude.contains(pkg) : _pushInclude.contains(pkg);
+
+  int get _selectedAppCount {
+    var count = 0;
+    for (final app in _allApps) {
+      if (_isAppSelected(app['packageName'] ?? '')) count++;
+    }
+    return count;
+  }
+
+  /// Tri-state of the push parent checkbox:
+  /// true = all apps, false = none, null = partial selection
+  bool? get _pushParentValue {
+    // No app list yet (loading or failed): reflect the stored state
+    if (_allApps.isEmpty) return _pushAll;
+    if (_selectedAppCount == 0) return false;
+    if (_selectedAppCount == _allApps.length) return true;
+    return null;
+  }
+
+  void _toggleType(String type) {
     setState(() {
-      _isInputChanged = true;
-      _saveResult = null;
+      if (!_types.remove(type)) _types.add(type);
     });
+    _markInputChanged();
   }
 
-  List<String> _getListNames() {
-    return _filterMode == 1 ? filterKeys.sublist(0, 2) :
-           _filterMode == 2 ? filterKeys.sublist(2, 4) : ['', ''];
-  }
-
-  void _testFilters() async {
-    final sender = _senderChipsKey.currentState?.inputController.text ?? '';
-    final body = _bodyChipsKey.currentState?.inputController.text ?? '';
-    final result = await checkFiltersNative(sender, body, _filterMode, _filterLists);
-    if (!mounted) return;
+  void _togglePushParent() {
     setState(() {
-      _testResult = result;
+      _pushInclude.clear();
+      _pushExclude.clear();
+      // all -> none; none/partial -> all (new apps are auto-included)
+      _pushAll = _pushParentValue != true;
     });
+    _markInputChanged();
   }
 
-  void _saveFilters() async {
+  void _toggleApp(String pkg) {
+    setState(() {
+      if (_pushAll) {
+        if (!_pushExclude.remove(pkg)) _pushExclude.add(pkg);
+      } else {
+        if (!_pushInclude.remove(pkg)) _pushInclude.add(pkg);
+      }
+    });
+    _markInputChanged();
+  }
+
+  Future<void> _saveFilters() async {
     final appState = context.read<AppState>();
     FocusManager.instance.primaryFocus?.unfocus();
-    await appState.updateFilters(_filterMode, _filterLists);
-    if (mounted) {
-      setState(() {
-        _saveResult = true;
-        _isInputChanged = false;
-      });
-    }
+    await appState.updateFilters(_currentConfig());
+    if (!mounted) return;
+    setState(() {
+      _isInputChanged = false;
+      _saveResult = true;
+    });
+  }
+
+  // ================================================================================
+  // UI
+  // ================================================================================
+
+  CheckboxListTile _typeTile(String type, String label, IconData icon) {
+    return CheckboxListTile(
+      contentPadding: const EdgeInsetsDirectional.only(start: 4),
+      dense: true,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: _types.contains(type),
+      onChanged: (_) => _toggleType(type),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 22, color: CustomColor.messageType(type), applyTextScaling: true),
+          const SizedBox(width: 10),
+          Flexible(child: Text(label, style: const TextStyle(fontSize: 16))),
+        ],
+      ),
+    );
+  }
+
+  CheckboxListTile _appTile(Map<String, dynamic> app, ColorScheme scheme) {
+    final pkg = app['packageName'] ?? '';
+    final name = app['name'] ?? pkg;
+    final icon = app['icon'];
+    return CheckboxListTile(
+      key: ValueKey(pkg),
+      dense: true,
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: const EdgeInsetsDirectional.only(start: 28, end: 8),
+      value: _isAppSelected(pkg),
+      onChanged: (_) => _toggleApp(pkg),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon is Uint8List)
+            Image.memory(icon, width: 22, height: 22, gaplessPlayback: true)
+          else
+            Icon(
+              Icons.android_outlined,
+              size: 22,
+              color: scheme.onSurfaceVariant,
+              applyTextScaling: true,
+            ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              name,
+              style: const TextStyle(fontSize: 15),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+      subtitle: Text(
+        pkg,
+        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    ButtonSegment<int> modeSegment(int value, String text) => ButtonSegment<int>(
-      value: value,
-      label: Text(
-        text, style: const TextStyle(height: 1.2), textAlign: TextAlign.center,
-        maxLines: 2, overflow: TextOverflow.ellipsis,
-      ),
-    );
+    final theme = Theme.of(context);
+    final appState = context.watch<AppState>();
+
+    // Only show event types that are enabled in the settings
+    final showSms = appState.forwardSms;
+    final showCall = appState.forwardCalls;
+    final showPush = appState.forwardPushes;
+    final showAny = showSms || showCall || showPush;
+
+    final sortedApps = List<Map<String, dynamic>>.from(_allApps)
+        ..sort((a, b) =>
+            (a['name'] ?? '').toLowerCase().compareTo((b['name'] ?? '').toLowerCase()));
 
     return Scaffold(
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-        children:[
-          SegmentedButton<int>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(
-              padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 12)),
-              shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(12)),
+        children: [
+          if (showSms) _typeTile('sms', l10n.filters_sms, Icons.sms_outlined),
+          if (showCall) _typeTile('call', l10n.filters_call, Icons.call_outlined),
+          if (showPush) ...[
+            const Divider(height: 1),
+            CheckboxListTile(
+              contentPadding: const EdgeInsetsDirectional.only(start: 4),
+              dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
+              tristate: true,
+              value: _pushParentValue,
+              onChanged: (_) => _togglePushParent(),
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.notifications_active_outlined,
+                    size: 22,
+                    color: CustomColor.messageType('push'),
+                    applyTextScaling: true,
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(child: Text(l10n.filters_push, style: const TextStyle(fontSize: 16))),
+                ],
+              ),
+              subtitle: _allApps.isEmpty
+                  ? null
+                  : Text(
+                      l10n.filters_pushCount(_selectedAppCount, _allApps.length),
+                      style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                    ),
+              secondary: IconButton(
+                icon: Icon(
+                  _pushExpanded ? Icons.expand_less : Icons.expand_more,
+                  applyTextScaling: true,
+                ),
+                tooltip: l10n.filters_push,
+                onPressed: () => setState(() => _pushExpanded = !_pushExpanded),
+              ),
+            ),
+            if (_pushExpanded)
+              SwitchListTile(
+                contentPadding: const EdgeInsetsDirectional.only(start: 28, end: 8),
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(l10n.filters_showAll, style: const TextStyle(fontSize: 15)),
+                value: _showAll,
+                onChanged: _toggleShowAll,
+              ),
+            if (_pushExpanded && _isLoading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            if (_pushExpanded && !_isLoading)
+              for (var i = 0; i < sortedApps.length; i++) ...[
+                if (i > 0) const Divider(height: 1),
+                _appTile(sortedApps[i], theme.colorScheme),
+              ],
+          ],
+          if (!showAny)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
+              child: Center(
+                child: Text(
+                  l10n.filters_emptyEvents,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ),
             ),
-            segments: <ButtonSegment<int>>[
-              modeSegment(0, l10n.filters_off),
-              modeSegment(1, l10n.filters_whitelist),
-              modeSegment(2, l10n.filters_blacklist),
-            ],
-            selected: <int>{_filterMode},
-            onSelectionChanged: (Set<int> newSelection) {
-              if (_filterMode == newSelection.first) return;
-              setState(() {
-                _filterMode = newSelection.first;
-              });
-              _markInputChanged();
-            },
-          ),
-          const SizedBox(height: 16),
-          ChipsWidget(
-            key: _senderChipsKey,
-            listName: _getListNames()[0],
-            chips: _filterLists[_getListNames()[0]] ?? const <String>[],
-            labelText: l10n.filters_sender,
-            helperText: l10n.filters_senderInfo,
-            prefixIcon: const Icon(Icons.person_outline_rounded, applyTextScaling: true),
-            onAddChip: (String chip) {
-              final listName = _getListNames()[0];
-              if (listName.isEmpty) return;
-              setState(() {
-                _filterLists[listName]!.add(chip);
-              });
-              _markInputChanged();
-            },
-            onDeleteChip: (String chip) {
-              final listName = _getListNames()[0];
-              if (listName.isEmpty) return;
-              setState(() {
-                _filterLists[listName]!.remove(chip);
-              });
-              _markInputChanged();
-            },
-          ),
-          const SizedBox(height: 16),
-          ChipsWidget(
-            key: _bodyChipsKey,
-            listName: _getListNames()[1],
-            chips: _filterLists[_getListNames()[1]] ?? const <String>[],
-            labelText: l10n.filters_text,
-            helperText: l10n.filters_textInfo,
-            prefixIcon: const Icon(Icons.sms_outlined, applyTextScaling: true),
-            onAddChip: (String chip) {
-              final listName = _getListNames()[1];
-              if (listName.isEmpty) return;
-              setState(() {
-                _filterLists[listName]!.add(chip);
-              });
-              _markInputChanged();
-            },
-            onDeleteChip: (String chip) {
-              final listName = _getListNames()[1];
-              if (listName.isEmpty) return;
-              setState(() {
-                _filterLists[listName]!.remove(chip);
-              });
-              _markInputChanged();
-            },
-          ),
         ],
       ),
 
-      bottomNavigationBar: Row(
-        children:[
-          Expanded(
-            child: ActionButton(
-              label: l10n.action_test,
-              onPressed: _filterMode != 0 ? _testFilters : null,
-              isSuccess: _testResult,
-              layout: 'half-1',
-            ),
-          ),
-          Expanded(
-            child: ActionButton(
-              label: l10n.action_save,
-              onPressed: _isInputChanged ? _saveFilters : null,
-              isSuccess: _saveResult,
-              layout: 'half-2',
-            ),
-          )
-        ],
+      bottomNavigationBar: ActionButton(
+        label: l10n.action_save,
+        onPressed: _isInputChanged ? _saveFilters : null,
+        isSuccess: _saveResult,
       ),
-    );
-  }
-}
-
-class ChipsWidget extends StatefulWidget {
-  final String listName; final String labelText; final String helperText; final Widget prefixIcon;
-  final List<String> chips;
-  final ValueChanged<String> onAddChip;
-  final ValueChanged<String> onDeleteChip;
-
-  const ChipsWidget({
-    super.key,
-    required this.listName,
-    required this.labelText,
-    required this.helperText,
-    required this.prefixIcon,
-    required this.chips,
-    required this.onAddChip,
-    required this.onDeleteChip,
-  });
-
-  @override
-  State<ChipsWidget> createState() => _ChipsWidgetState();
-}
-
-class _ChipsWidgetState extends State<ChipsWidget> {
-  final TextEditingController inputController = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: inputController,
-          enabled: widget.listName.isNotEmpty,
-          decoration: CustomStyle.compactInput(
-            labelText: widget.labelText,
-            helperText: widget.helperText,
-            prefixIcon: widget.prefixIcon,
-            suffixIcon: IconButton(
-              icon: const Icon(Icons.add, applyTextScaling: true),
-              onPressed: () async {
-                final text = inputController.text.trim();
-                if (text.isEmpty || (isRegex(text) && !await isValidRegexNative(text))) return;
-                widget.onAddChip(text);
-                inputController.clear();
-              },
-            ),
-          ),
-        ),
-
-        Wrap(
-          alignment: WrapAlignment.start,
-          spacing: 10,
-          runSpacing: -5,
-          children: widget.chips.map((chip) {
-            return Chip(
-              padding: const EdgeInsets.all(5),
-              labelStyle: TextStyle(color: isRegex(chip) ? Colors.teal : null),
-              label: InkWell(
-                onTap: () { inputController.text = chip; },
-                child: Text(chip),
-              ),
-              deleteIcon: const Icon(Icons.close, applyTextScaling: true),
-              onDeleted: () {
-                widget.onDeleteChip(chip);
-              },
-            );
-          }).toList(),
-        ),
-      ],
     );
   }
 }

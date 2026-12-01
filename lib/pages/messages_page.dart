@@ -201,7 +201,7 @@ class _MessagesPageState extends State<MessagesPage> {
   static IconData _messageIcon(String type) {
     return switch (type) {
       'sms' => Icons.messenger, 'call' => Icons.call,
-      'sys' => Icons.battery_4_bar, 'push' => Icons.notifications,
+      'push' => Icons.notifications,
       _ => Icons.info,
     };
   }

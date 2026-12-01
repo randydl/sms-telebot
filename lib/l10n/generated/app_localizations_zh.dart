@@ -202,25 +202,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filters => '筛选器';
 
   @override
-  String get filters_off => '关闭';
+  String get filters_sms =>
+      '短信';
 
   @override
-  String get filters_whitelist => '白名单';
+  String get filters_call =>
+      '来电';
 
   @override
-  String get filters_blacklist => '黑名单';
+  String get filters_push =>
+      '通知';
+  @override
+  String get filters_showAll => '显示全部应用';
 
   @override
-  String get filters_sender => '发件人';
+  String get filters_emptyEvents =>
+      '请先在设置中开启要转发的事件';
 
   @override
-  String get filters_senderInfo => '添加号码或名称筛选器';
-
-  @override
-  String get filters_text => '消息';
-
-  @override
-  String get filters_textInfo => '添加文本筛选器';
+  String filters_pushCount(Object selected, Object total) {
+    return '已选：$selected / $total';
+  }
 
   @override
   String get options => '参数';
@@ -253,19 +255,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_forwardEvents => '要转发的事件';
 
   @override
-  String get settings_forwardSms => '接收短信';
+  String get settings_forwardSms => '短信';
 
   @override
   String get settings_forwardCalls => '来电';
 
   @override
-  String get settings_forwardPushes => '推送通知';
+  String get settings_forwardPushes => '通知';
 
   @override
-  String get settings_notifyLowBattery => '电量低';
-
-  @override
-  String get settings_notifyChargerState => '充电器连接状态';
+  String get settings_onlyWhenLocked =>
+      '仅锁屏时转发';
 
   @override
   String get settings_enableForeground => '始终在后台运行';
@@ -298,35 +298,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_deviceLabelInfo => '默认：无标签';
 
   @override
-  String get pushed_apps => '应用';
-
-  @override
-  String get pushed_search => '搜索';
-
-  @override
-  String pushed_total(Object count) {
-    return '总数:$count';
-  }
-
-  @override
-  String pushed_selected(Object count) {
-    return '已选:$count';
-  }
-
-  @override
-  String get pushed_notFound => '未找到应用';
-
-  @override
   String get help_about => '关于';
 
   @override
-  String get help_appInfo => '来电短信、推送通知及电池状态警报的智能转发。';
+  String get help_appInfo => '短信、来电和通知的智能转发。';
 
   @override
   String get help_info => '简介';
 
   @override
-  String get help_info_01 => '将消息转发到 Telegram、ntfy、邮箱或以短信发送。可轻松配置多个转发目标！';
+  String get help_info_01 => '将消息转发到 Telegram、ntfy、Gotify、邮箱或以短信发送。可轻松配置多个转发目标！';
 
   @override
   String get help_info_02 => '通过规则可设置“转发什么、转发到哪里”。需要时可轻松复制或禁用规则。';
@@ -336,11 +317,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get help_opts_01 =>
-      '首先，选择您要追踪的事件；对于推送通知，请选择相应的应用程序。应用将根据您的规则，为每个事件生成并转发消息。';
+      '首先，选择您要追踪的事件。应用会根据您的规则，为每个事件生成并转发消息。';
 
   @override
   String get help_opts_02 =>
-      '常驻后台模式可提高消息送达稳定性（尤其是系统通知），但会明显增加耗电。启用后，通知栏会显示常驻通知。除非确有需要，不建议开启。';
+      '常驻后台模式可提高消息送达稳定性，但会明显增加耗电。启用后，通知栏会显示常驻通知。除非确有需要，不建议开启。';
 
   @override
   String get help_opts_03 =>
@@ -388,6 +369,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get help_ntfy_04 => '默认使用官方 ntfy.sh 服务器，但也可以指定自定义服务器。';
 
   @override
+  String get gotify_server => '服务器 URL';
+
+  @override
+  String get gotify_token => '应用令牌';
+
+  @override
+  String get gotify_tokenInfo => '在 Gotify 中创建应用并复制其令牌';
+
+  @override
+  String get gotify_priority => '优先级';
+
+  @override
+  String get help_gotify_01 => '在 Gotify 中打开「应用」并创建一个应用，然后复制生成的令牌。';
+
+  @override
+  String get help_gotify_02 => '添加 Gotify 规则，输入服务器 URL（例如 https://gotify.example.com）和应用令牌。';
+
+  @override
   String get help_smtp_01 =>
       '建议专门创建一个独立邮箱账号（不要使用别名）用于消息转发，并将其作为登录名。对于 Gmail 及类似服务尤其重要。';
 
@@ -408,22 +407,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get help_filters_01 =>
-      '在任意规则中，您都可以为发件人和消息文本设置筛选器。当发件人号码/名称或文本包含指定字符时，筛选器会生效。';
+      '每条规则都有自己的筛选页：勾选要转发的事件类型——短信、来电和通知。';
 
   @override
   String get help_filters_02 =>
-      '有两种模式：白名单（至少一个筛选器匹配时转发消息）和黑名单（任一筛选器匹配时不转发消息）。白名单模式下若未设置筛选器，则不会转发任何消息。';
+      '这里只显示在「设置 → 要转发的事件」中已启用的类型。';
 
   @override
   String get help_filters_03 =>
-      '使用两个 / 字符可将正则表达式作为筛选器。例如，筛选器 /^\\d*555\$/ 可匹配以 555 结尾的号码。';
+      '推送通知可以展开选择应用；父项全选时，新安装的应用会自动包含。';
 
   @override
   String get help_filters_04 =>
-      '要检查某条消息在当前筛选条件下是否会被转发，请在输入框中填写发件人和/或消息文本，然后点击验证按钮。';
+      '一条规则如果什么都不勾选，就不会转发任何事件。';
 
   @override
-  String get help_filters_05 => '已设置的筛选器会应用于所有事件类型，不仅仅是接收短信。';
+  String get help_filters_05 =>
+      '修改后点击保存生效。';
 
   @override
   String get help_options_01 =>
@@ -442,9 +442,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get consent_item_03 => '只有在启用相应功能时，应用才会请求敏感权限。';
-
-  @override
-  String get consent_details => '了解更多：';
 
   @override
   String get consent_privacyPolicy => '隐私政策';

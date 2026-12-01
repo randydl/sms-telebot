@@ -476,47 +476,42 @@ abstract class AppLocalizations {
   /// **'Filters'**
   String get filters;
 
-  /// No description provided for @filters_off.
+  /// No description provided for @filters_sms.
   ///
   /// In en, this message translates to:
-  /// **'Off'**
-  String get filters_off;
+  /// **'SMS'**
+  String get filters_sms;
 
-  /// No description provided for @filters_whitelist.
+  /// No description provided for @filters_call.
   ///
   /// In en, this message translates to:
-  /// **'Whitelist'**
-  String get filters_whitelist;
+  /// **'Calls'**
+  String get filters_call;
 
-  /// No description provided for @filters_blacklist.
+  /// No description provided for @filters_push.
   ///
   /// In en, this message translates to:
-  /// **'Blacklist'**
-  String get filters_blacklist;
+  /// **'Push notifications'**
+  String get filters_push;
 
-  /// No description provided for @filters_sender.
+  /// No description provided for @filters_showAll.
   ///
   /// In en, this message translates to:
-  /// **'Sender'**
-  String get filters_sender;
+  /// **'Show all apps'**
+  String get filters_showAll;
 
-  /// No description provided for @filters_senderInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Add filters for numbers or names'**
-  String get filters_senderInfo;
 
-  /// No description provided for @filters_text.
+  /// No description provided for @filters_emptyEvents.
   ///
   /// In en, this message translates to:
-  /// **'Message'**
-  String get filters_text;
+  /// **'Enable the events to forward in the settings first'**
+  String get filters_emptyEvents;
 
-  /// No description provided for @filters_textInfo.
+  /// No description provided for @filters_pushCount.
   ///
   /// In en, this message translates to:
-  /// **'Add text filters'**
-  String get filters_textInfo;
+  /// **'Selected: {selected} / {total}'**
+  String filters_pushCount(Object selected, Object total);
 
   /// No description provided for @options.
   ///
@@ -596,17 +591,11 @@ abstract class AppLocalizations {
   /// **'Push notifications'**
   String get settings_forwardPushes;
 
-  /// No description provided for @settings_notifyLowBattery.
+  /// No description provided for @settings_onlyWhenLocked.
   ///
   /// In en, this message translates to:
-  /// **'Low battery'**
-  String get settings_notifyLowBattery;
-
-  /// No description provided for @settings_notifyChargerState.
-  ///
-  /// In en, this message translates to:
-  /// **'Charger connection'**
-  String get settings_notifyChargerState;
+  /// **'Forward only when locked'**
+  String get settings_onlyWhenLocked;
 
   /// No description provided for @settings_enableForeground.
   ///
@@ -668,36 +657,6 @@ abstract class AppLocalizations {
   /// **'Default: no label'**
   String get settings_deviceLabelInfo;
 
-  /// No description provided for @pushed_apps.
-  ///
-  /// In en, this message translates to:
-  /// **'Applications'**
-  String get pushed_apps;
-
-  /// No description provided for @pushed_search.
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get pushed_search;
-
-  /// No description provided for @pushed_total.
-  ///
-  /// In en, this message translates to:
-  /// **'Total: {count}'**
-  String pushed_total(Object count);
-
-  /// No description provided for @pushed_selected.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected: {count}'**
-  String pushed_selected(Object count);
-
-  /// No description provided for @pushed_notFound.
-  ///
-  /// In en, this message translates to:
-  /// **'Apps not found'**
-  String get pushed_notFound;
-
   /// No description provided for @help_about.
   ///
   /// In en, this message translates to:
@@ -707,7 +666,7 @@ abstract class AppLocalizations {
   /// No description provided for @help_appInfo.
   ///
   /// In en, this message translates to:
-  /// **'Smart forwarding of incoming SMS and calls, push notifications, and battery status alerts.'**
+  /// **'Smart forwarding of incoming SMS, calls, and push notifications.'**
   String get help_appInfo;
 
   /// No description provided for @help_info.
@@ -719,7 +678,7 @@ abstract class AppLocalizations {
   /// No description provided for @help_info_01.
   ///
   /// In en, this message translates to:
-  /// **'Forward messages to Telegram, ntfy, email, or via SMS. Configure multiple destinations easily!'**
+  /// **'Forward messages to Telegram, ntfy, Gotify, email, or via SMS. Configure multiple destinations easily!'**
   String get help_info_01;
 
   /// No description provided for @help_info_02.
@@ -737,13 +696,13 @@ abstract class AppLocalizations {
   /// No description provided for @help_opts_01.
   ///
   /// In en, this message translates to:
-  /// **'First, select the events you wish to track; for push notifications, select the relevant apps. The app generates and forwards messages for each event based on your rules.'**
+  /// **'First, select the events you wish to track. The app generates and forwards messages for each event based on your rules.'**
   String get help_opts_01;
 
   /// No description provided for @help_opts_02.
   ///
   /// In en, this message translates to:
-  /// **'Permanent background mode improves delivery reliability (especially for system notifications) but uses more battery. A persistent notification will appear in the notification shade. Enable only when necessary.'**
+  /// **'Permanent background mode improves delivery reliability but uses more battery. A persistent notification will appear in the notification shade. Enable only when necessary.'**
   String get help_opts_02;
 
   /// No description provided for @help_opts_03.
@@ -830,6 +789,42 @@ abstract class AppLocalizations {
   /// **'The official ntfy.sh server is used by default, but you can specify a custom server.'**
   String get help_ntfy_04;
 
+  /// No description provided for @gotify_server.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get gotify_server;
+
+  /// No description provided for @gotify_token.
+  ///
+  /// In en, this message translates to:
+  /// **'App token'**
+  String get gotify_token;
+
+  /// No description provided for @gotify_tokenInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an app in Gotify and copy its token'**
+  String get gotify_tokenInfo;
+
+  /// No description provided for @gotify_priority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get gotify_priority;
+
+  /// No description provided for @help_gotify_01.
+  ///
+  /// In en, this message translates to:
+  /// **'In Gotify, open Apps and create an application; copy the generated token.'**
+  String get help_gotify_01;
+
+  /// No description provided for @help_gotify_02.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Gotify rule, enter your server URL (e.g. https://gotify.example.com) and the app token.'**
+  String get help_gotify_02;
+
   /// No description provided for @help_smtp_01.
   ///
   /// In en, this message translates to:
@@ -869,31 +864,31 @@ abstract class AppLocalizations {
   /// No description provided for @help_filters_01.
   ///
   /// In en, this message translates to:
-  /// **'For any rule, you can set filters for sender or message text. A filter is triggered if a sender number/name or text contains the specified keywords.'**
+  /// **'Each rule has its own filter tab: check the event types it forwards — SMS, calls, and push notifications.'**
   String get help_filters_01;
 
   /// No description provided for @help_filters_02.
   ///
   /// In en, this message translates to:
-  /// **'Choose between Whitelist (forward if at least one filter matches) or Blacklist (block if any filter matches). Note: Whitelist with no filters blocks all messages.'**
+  /// **'Only event types enabled in Settings → Events to forward are shown here.'**
   String get help_filters_02;
 
   /// No description provided for @help_filters_03.
   ///
   /// In en, this message translates to:
-  /// **'Wrap patterns in // for regex syntax. Example: /^\\d*555\$/ matches all numbers ending in 555.'**
+  /// **'Push notifications can be expanded to pick apps; while the parent box is fully checked, newly installed apps are included automatically.'**
   String get help_filters_03;
 
   /// No description provided for @help_filters_04.
   ///
   /// In en, this message translates to:
-  /// **'Check your filters by entering a sample sender or message text and tapping the test button to see if it matches.'**
+  /// **'A rule with nothing checked forwards nothing.'**
   String get help_filters_04;
 
   /// No description provided for @help_filters_05.
   ///
   /// In en, this message translates to:
-  /// **'The specified filters apply to all event types, not just incoming SMS.'**
+  /// **'Changes take effect after tapping Save.'**
   String get help_filters_05;
 
   /// No description provided for @help_options_01.
@@ -925,12 +920,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sensitive permissions are requested only when you enable the corresponding features.'**
   String get consent_item_03;
-
-  /// No description provided for @consent_details.
-  ///
-  /// In en, this message translates to:
-  /// **'Learn more: '**
-  String get consent_details;
 
   /// No description provided for @consent_privacyPolicy.
   ///

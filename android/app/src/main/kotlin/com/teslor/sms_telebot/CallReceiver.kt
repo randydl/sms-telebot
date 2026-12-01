@@ -63,6 +63,7 @@ class CallReceiver : BroadcastReceiver() {
             type = "call",
             sender = incomingNumber,
             body = "",
+            pkg = null,
             simInfo = simInfo,
             sourceAt = now,
             receivedAt = now,

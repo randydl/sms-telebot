@@ -12,7 +12,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 data class MessageData(val type: String, val sender: String, val body: String, val simInfo: String?, val receivedAt: Long, val attemptCount: Int, val status: Int)
-data class ForwardingRule(val id: Int, val provider: String, val filterMode: Int, val filtersJson: String?)
+data class ForwardingRule(val id: Int, val provider: String, val filtersJson: String?)
 data class ForwardingRuleConfig(val id: Int, val name: String, val provider: String, val priority: Int, val configJson: String?)
 
 class DbManager private constructor(private val mainDbPath: String) {
@@ -117,7 +117,7 @@ class DbManager private constructor(private val mainDbPath: String) {
         return withDatabase { db ->
             db.query(
                 "forwarding_rules",
-                arrayOf("id", "provider", "filter_mode", "filters_json"),
+                arrayOf("id", "provider", "filters_json"),
                 "is_active = 1",
                 null, null, null, "priority ASC, name COLLATE LOCALIZED ASC"
             ).use { cursor ->
@@ -127,8 +127,7 @@ class DbManager private constructor(private val mainDbPath: String) {
                         ForwardingRule(
                             id = cursor.getInt(0),
                             provider = cursor.getString(1),
-                            filterMode = cursor.getInt(2),
-                            filtersJson = cursor.getString(3)
+                            filtersJson = cursor.getString(2)
                         )
                     )
                 }

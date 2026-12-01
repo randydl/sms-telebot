@@ -18,9 +18,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool forwardSms = false;
   bool forwardCalls = false;
   bool forwardPushes = false;
-  String pushedAppsJson = '';
-  bool notifyLowBattery = false;
-  bool notifyChargerState = false;
+  bool onlyWhenLocked = false;
   bool enableForeground = false;
   bool attachSimInfo = false;
   String customFormatJson = '';
@@ -30,13 +28,14 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   List<Map<String, dynamic>> rules = [];
   Map<String, dynamic>? selectedRule;
 
+  // Rule just created via addRule(autoSelect: true); deleted on exit if left untouched
+  int? _pendingNewRuleId;
+  String? _pendingNewRuleName;
+
   // Selected rule data
   int priority = 3;
-  int filterMode = 0;
+  Map<String, dynamic> filterConfig = defaultFilterConfig();
   Map<String, dynamic> config = {};
-  Map<String, List<String>> filterLists = {
-    for (var key in filterKeys) key: [],
-  };
 
   // Message stats
   int receivedCount = 0;
@@ -114,9 +113,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     forwardSms = settings['forwardSms'] == '1';
     forwardCalls = settings['forwardCalls'] == '1';
     forwardPushes = settings['forwardPushes'] == '1';
-    pushedAppsJson = settings['pushedAppsJson'] ?? '';
-    notifyLowBattery = settings['notifyLowBattery'] == '1';
-    notifyChargerState = settings['notifyChargerState'] == '1';
+    onlyWhenLocked = settings['onlyWhenLocked'] == '1';
     enableForeground = settings['enableForeground'] == '1';
     attachSimInfo = settings['attachSimInfo'] == '1';
     customFormatJson = settings['customFormatJson'] ?? '';
@@ -159,16 +156,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // ================================================================================
 
   Future<CallResult> selectRule(Map<String, dynamic>? rule) async {
+    final outgoingRule = selectedRule;
     selectedRule = rule;
     CallResult result = okResult();
 
     if (rule != null) {
       priority = rule['priority'] ?? 3;
-      filterMode = rule['filter_mode'] ?? 0;
-      final filters = safeDecode(rule['filters_json']) ?? {};
-      filterLists = {
-        for (var key in filterKeys) key: List<String>.from(filters[key] ?? [])
-      };
+      final filters = safeDecode(rule['filters_json']);
+      filterConfig = (filters is Map && filters.isNotEmpty)
+          ? {
+              'types': List<String>.from(filters['types'] ?? const []),
+              'pushAll': filters['pushAll'] == true,
+              'pushInclude': List<String>.from(filters['pushInclude'] ?? const []),
+              'pushExclude': List<String>.from(filters['pushExclude'] ?? const []),
+            }
+          : defaultFilterConfig();
 
       config = safeDecode(rule['config_json']) ?? {};
       if (rule['provider'] != ProviderId.sms) {
@@ -176,7 +178,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
         if (result.isSuccess) {
           final secret = result.data;
           if (secret != null && secret.isNotEmpty) {
-            if (rule['provider'] == ProviderId.telegram) {
+            if (rule['provider'] == ProviderId.telegram
+                || rule['provider'] == ProviderId.gotify) {
               config['token'] = secret;
             } else if (rule['provider'] == ProviderId.ntfy) {
               final secrets = safeDecode(secret) ?? {};
@@ -190,12 +193,44 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
     } else {
       priority = 3;
-      filterMode = 0;
+      filterConfig = defaultFilterConfig();
       config = {};
-      filterLists = {for (var key in filterKeys) key: []};
+      await _cleanupPendingNewRule(outgoingRule);
     }
     notifyListeners();
     return result;
+  }
+
+  /// Default filter config: every event type checked, all apps included
+  /// (a rule with no saved filters forwards everything).
+  static Map<String, dynamic> defaultFilterConfig() => {
+        'types': List<String>.from(filterTypes),
+        'pushAll': true,
+        'pushInclude': <String>[],
+        'pushExclude': <String>[],
+      };
+
+  /// Delete a freshly created rule on exit if the user left it untouched:
+  /// same name, default priority, inactive, no connection config, no saved filters.
+  Future<void> _cleanupPendingNewRule(Map<String, dynamic>? outgoingRule) async {
+    final pendingId = _pendingNewRuleId;
+    final pendingName = _pendingNewRuleName;
+    _pendingNewRuleId = null;
+    _pendingNewRuleName = null;
+
+    if (pendingId == null || outgoingRule == null) return;
+    if (outgoingRule['id'] != pendingId) return;
+    if (outgoingRule['name'] != pendingName) return;
+    if (outgoingRule['is_active'] == 1) return;
+    if ((outgoingRule['priority'] ?? 3) != 3) return; // priority adjusted -> keep
+
+    final configJson = outgoingRule['config_json'];
+    if (configJson != null && configJson.toString().isNotEmpty) return;
+
+    final filtersJson = outgoingRule['filters_json'];
+    if (filtersJson != null && filtersJson.toString().isNotEmpty) return;
+
+    await deleteRule(pendingId);
   }
 
   Future<CallResult> updateRuleName(int id, String name) async {
@@ -222,6 +257,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     await _loadRules();
 
     if (!autoSelect) return okResult();
+    _pendingNewRuleId = newRuleId;
+    _pendingNewRuleName = name;
     final newRule = rules.where((rule) => rule['id'] == newRuleId).firstOrNull;
     if (newRule != null) await selectRule(newRule);
     return okResult();
@@ -236,7 +273,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       name: newName,
       provider: ruleToCopy['provider'],
       priority: ruleToCopy['priority'],
-      filterMode: ruleToCopy['filter_mode'],
       configJson: ruleToCopy['config_json'],
       filtersJson: ruleToCopy['filters_json'],
     );
@@ -282,25 +318,15 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   // Misc
   // ================================================================================
 
-  Future<CallResult> updateFilters(int filterMode, Map<String, List<String>> filterLists) async {
+  Future<CallResult> updateFilters(Map<String, dynamic> newFilterConfig) async {
     if (selectedRule == null) return okResult();
     final ruleId = selectedRule!['id'];
 
-    final Map<String, dynamic> filtersMap = {};
-    for (var key in filterKeys) {
-      filtersMap[key] = filterLists[key] ?? [];
-    }
-    final String filtersJson = jsonEncode(filtersMap);
-
     await MainDb.instance.updateRule(ruleId, {
-      'filter_mode': filterMode,
-      'filters_json': filtersJson,
+      'filters_json': jsonEncode(newFilterConfig),
     });
 
-    this.filterMode = filterMode;
-    this.filterLists = {
-      for (var key in filterKeys) key: List<String>.from(filterLists[key] ?? []),
-    };
+    filterConfig = newFilterConfig;
 
     await _loadRules();
     return okResult();
@@ -310,8 +336,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     required bool forwardSms,
     required bool forwardCalls,
     required bool forwardPushes,
-    required bool notifyLowBattery,
-    required bool notifyChargerState,
+    required bool onlyWhenLocked,
     required bool enableForeground,
     required bool attachSimInfo,
     required String customFormatJson,
@@ -321,8 +346,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       'forwardSms': forwardSms ? '1' : '0',
       'forwardCalls': forwardCalls ? '1' : '0',
       'forwardPushes': forwardPushes ? '1' : '0',
-      'notifyLowBattery': notifyLowBattery ? '1' : '0',
-      'notifyChargerState': notifyChargerState ? '1' : '0',
+      'onlyWhenLocked': onlyWhenLocked ? '1' : '0',
       'enableForeground': enableForeground ? '1' : '0',
       'attachSimInfo': attachSimInfo ? '1' : '0',
       'customFormatJson': customFormatJson,
@@ -333,8 +357,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     this.forwardSms = forwardSms;
     this.forwardCalls = forwardCalls;
     this.forwardPushes = forwardPushes;
-    this.notifyLowBattery = notifyLowBattery;
-    this.notifyChargerState = notifyChargerState;
+    this.onlyWhenLocked = onlyWhenLocked;
     this.enableForeground = enableForeground;
     this.attachSimInfo = attachSimInfo;
     this.customFormatJson = customFormatJson;
@@ -344,17 +367,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     return okResult();
   }
 
-  Future<CallResult> updatePushedApps(String json) async {
-    pushedAppsJson = json;
-    await MainDb.instance.saveSetting('pushedAppsJson', json);
-    notifyListeners();
-    return okResult();
-  }
-
   bool get canStartProcessing {
     bool hasActiveRules = rules.any((r) => r['is_active'] == 1 && r['config_json'] != null);
-    bool hasActiveEvents = forwardSms || forwardCalls
-      || (forwardPushes && pushedAppsJson.isNotEmpty) || notifyLowBattery || notifyChargerState;
+    bool hasActiveEvents = forwardSms || forwardCalls || forwardPushes;
     return hasActiveRules && hasActiveEvents;
   }
 

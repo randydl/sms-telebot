@@ -24,6 +24,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: 'gradle'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -81,7 +82,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           draft: true
-          overwrite_files: false
+          overwrite_files: true
           tag_name: "v${{ env.APP_VERSION }}"
           files: |
             build/app/outputs/flutter-apk/sms-telebot-${{ env.APP_VERSION }}-arm32.apk

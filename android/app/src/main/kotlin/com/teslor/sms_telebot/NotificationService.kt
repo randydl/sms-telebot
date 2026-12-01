@@ -42,10 +42,8 @@ class NotificationService : NotificationListenerService() {
         if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         val dbManager = DbManager.getInstance(applicationContext)
-        val settings = dbManager.getSettings(listOf("isRunning", "forwardPushes", "pushedAppsJson"))
+        val settings = dbManager.getSettings(listOf("isRunning", "forwardPushes"))
         if (settings["isRunning"] != "1" || settings["forwardPushes"] != "1") return
-        val pushedAppsJson = settings["pushedAppsJson"]
-        if (pushedAppsJson.isNullOrBlank() || !pushedAppsJson.contains("\"${sbn.packageName}\"")) return
 
         serviceScope.launch {
             try {
@@ -90,6 +88,7 @@ class NotificationService : NotificationListenerService() {
             type = "push",
             sender = sender,
             body = body,
+            pkg = sbn.packageName,
             simInfo = null,
             sourceAt = postTime,
             receivedAt = System.currentTimeMillis()

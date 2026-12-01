@@ -60,6 +60,7 @@ class SmsReceiver : BroadcastReceiver() {
             type = "sms",
             sender = sender,
             body = body,
+            pkg = null,
             simInfo = simInfo,
             sourceAt = timestamp,
             receivedAt = System.currentTimeMillis()

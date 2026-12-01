@@ -98,10 +98,6 @@ T? safeDecode<T>(dynamic source) {
   }
 }
 
-bool isRegex(String text) {
-  return text.isNotEmpty && text[0] == '/' && text[text.length - 1] == '/';
-}
-
 String getLocalizedError(AppLocalizations l10n, String code, [String? provider]) {
   return switch (code) {
     // General/Network
@@ -119,7 +115,7 @@ String getLocalizedError(AppLocalizations l10n, String code, [String? provider])
     'smtp_address_rejected' => l10n.error_smtpAddressRejected,
     'smtp_error' => l10n.error_smtpError,
     'unauthorized' => switch (provider) {
-      ProviderId.telegram || ProviderId.ntfy => l10n.error_tbot_unauthorized,
+      ProviderId.telegram || ProviderId.ntfy || ProviderId.gotify => l10n.error_tbot_unauthorized,
       ProviderId.smtp => l10n.error_smtp_unauthorized,
       _ => l10n.error_unauthorized,
     },
@@ -174,31 +170,28 @@ Future<CallResult> sendToProviderNative({
   }
 }
 
-Future<bool> checkFiltersNative(String sender, String body, int mode, Map<String, List<String>> filterLists) async {
+Future<List<Map<String, dynamic>>> getInstalledAppsNative({bool all = false}) async {
   try {
-    final result = await _mainChannel.invokeMethod<bool>('checkFilters', {
-      'sender': sender,
-      'body': body,
-      'mode': mode,
-      'whitelistSenders': filterLists[filterKeys[0]] ?? <String>[],
-      'whitelistBody': filterLists[filterKeys[1]] ?? <String>[],
-      'blacklistSenders': filterLists[filterKeys[2]] ?? <String>[],
-      'blacklistBody': filterLists[filterKeys[3]] ?? <String>[],
-    });
-    return result ?? false;
+    final result = await _mainChannel.invokeMethod<List<dynamic>>(
+      'getInstalledApps', {'all': all},
+    );
+    if (result == null) return [];
+    return result.map((item) {
+      final map = Map<String, dynamic>.from(item as Map);
+      final icon = map['icon'];
+      if (icon is String && icon.isNotEmpty) {
+        try {
+          map['icon'] = base64Decode(icon);
+        } catch (_) {
+          map['icon'] = null;
+        }
+      } else {
+        map['icon'] = null;
+      }
+      return map;
+    }).toList();
   } catch (_) {
-    return false;
-  }
-}
-
-Future<bool> isValidRegexNative(String text) async {
-  try {
-    final result = await _mainChannel.invokeMethod<bool>('isValidRegex', {
-      'text': text,
-    });
-    return result ?? false;
-  } catch (_) {
-    return false;
+    return [];
   }
 }
 
@@ -285,16 +278,6 @@ Future<bool> requestNotificationListenerPermissionNative({bool openSettings = fa
     return result ?? false;
   } catch (_) {
     return false;
-  }
-}
-
-Future<List<Map<String, String>>> getInstalledAppsNative() async {
-  try {
-    final result = await _mainChannel.invokeMethod<List<dynamic>>('getInstalledApps');
-    if (result == null) return [];
-    return result.map((item) => Map<String, String>.from(item as Map)).toList();
-  } catch (_) {
-    return [];
   }
 }
 
