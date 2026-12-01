@@ -12,6 +12,7 @@ const filterKeys = [
 abstract final class ProviderId {
   static const telegram = 'telegram_bot';
   static const ntfy = 'ntfy_server';
+  static const gotify = 'gotify_server';
   static const smtp = 'smtp_server';
   static const sms = 'sms_gateway';
 }

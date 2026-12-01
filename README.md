@@ -3,13 +3,15 @@
 [![Get It on](https://img.shields.io/badge/IzzyOnDroid-00d3ff?style=flat&logo=android&label=Get%20It%20on&logoColor=white&labelColor=589606)](https://apt.izzysoft.de/packages/com.teslor.sms_telebot)
 [![Privacy Policy](https://img.shields.io/badge/Privacy%20Policy-589606)](./PRIVACY_POLICY.md)
 
-SMS Telebot is an Android app that automatically forwards incoming SMS, calls, push notifications, low battery alerts, and charger connection status changes to Telegram bots, ntfy topics, SMTP email addresses, or phone numbers via SMS.
+SMS Telebot is an Android app that automatically forwards incoming SMS, calls, and push notifications to Telegram bots, ntfy topics, Gotify servers, SMTP email addresses, or phone numbers via SMS.
 
 ## :star: Features
 
-* **Flexible Forwarding Rules**: Create as many forwarding rules as you need and route events to a Telegram bot, an ntfy server, an SMTP server, or a phone number (via SMS). You can add multiple destinations!
+* **Flexible Forwarding Rules**: Create as many forwarding rules as you need and route events to a Telegram bot, an ntfy server, a Gotify server, an SMTP server, or a phone number (via SMS). You can add multiple destinations!
 
-* **Event Selection**: Choose exactly what to forward: incoming SMS or calls, pushes, low battery alerts, or charger connection updates.
+* **Event Selection**: Choose exactly what to forward: incoming SMS, calls, and push notifications.
+
+* **Lock-Screen Gate**: Optionally forward only while the screen is locked or off. Events received while you are actively using the device are dropped, so the app stays silent when you can already see the notifications yourself.
 
 * **Custom Filters**: Set up filters based on sender or message text inside each rule to control which events are forwarded. Support for regular expressions is included.
 
@@ -27,11 +29,13 @@ SMS Telebot is an Android app that automatically forwards incoming SMS, calls, p
 
 * **Set Up ntfy**: Pick a topic name on any ntfy server (e.g., ntfy.sh or your own instance). To ensure privacy, use a long, random string so that no one else can subscribe to your topic.
 
+* **Set Up Gotify**: Create an application in your Gotify server (Apps → Create app) and copy its token. Enter your server URL and the token in the rule settings.
+
 * **Set Up SMTP**: Use any SMTP-enabled email account (for example Gmail). A dedicated mailbox is recommended, and in most cases you will need an app password from your email account security settings.
 
 * **Choose Events**: In the app settings, pick the events you want to forward, grant required permissions, and save your changes.
 
-* **Create Forwarding Rules**: Create one or more forwarding rules by selecting a destination (Telegram, ntfy, SMTP, or SMS). Test each configuration, save it, and then enable it from the rules list.
+* **Create Forwarding Rules**: Create one or more forwarding rules by selecting a destination (Telegram, ntfy, Gotify, SMTP, or SMS). Test each configuration, save it, and then enable it from the rules list.
 
 * **Start Forwarding**: All set! Tap 'Start' to begin forwarding your messages and events.
 
@@ -52,8 +56,6 @@ To verify if a specific message will be forwarded, simply enter the sender and/o
 * **OS Variations**: Android vendors apply background limits and security policies differently, so behavior may vary across devices and OS versions.
 
 * **Battery Optimization**: The app runs in the background, which may cause the system to restrict its functionality to conserve battery. To avoid this, consider disabling battery optimization for the app in your device settings.
-
-* **System Events**: If you rely on low battery or charger connection alerts, always-on background mode is highly recommended because these notifications depend on system events.
 
 * **Permissions**: All permissions are requested on-demand, strictly when you enable a specific feature that requires them (e.g., enabling SMS forwarding will prompt for SMS access).
 

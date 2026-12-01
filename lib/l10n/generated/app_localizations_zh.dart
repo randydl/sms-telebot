@@ -253,19 +253,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_forwardEvents => '要转发的事件';
 
   @override
-  String get settings_forwardSms => '接收短信';
+  String get settings_forwardSms => '短信';
 
   @override
   String get settings_forwardCalls => '来电';
 
   @override
-  String get settings_forwardPushes => '推送通知';
+  String get settings_forwardPushes => '通知';
 
   @override
-  String get settings_notifyLowBattery => '电量低';
-
-  @override
-  String get settings_notifyChargerState => '充电器连接状态';
+  String get settings_onlyWhenLocked =>
+      '仅锁屏时转发';
 
   @override
   String get settings_enableForeground => '始终在后台运行';
@@ -299,9 +297,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pushed_apps => '应用';
+  @override
+  String get pushed_showAll => '显示全部应用';
 
   @override
-  String get pushed_search => '搜索';
+  String get pushed_selectAll => '全选';
 
   @override
   String pushed_total(Object count) {
@@ -320,13 +320,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get help_about => '关于';
 
   @override
-  String get help_appInfo => '来电短信、推送通知及电池状态警报的智能转发。';
+  String get help_appInfo => '短信、来电和通知的智能转发。';
 
   @override
   String get help_info => '简介';
 
   @override
-  String get help_info_01 => '将消息转发到 Telegram、ntfy、邮箱或以短信发送。可轻松配置多个转发目标！';
+  String get help_info_01 => '将消息转发到 Telegram、ntfy、Gotify、邮箱或以短信发送。可轻松配置多个转发目标！';
 
   @override
   String get help_info_02 => '通过规则可设置“转发什么、转发到哪里”。需要时可轻松复制或禁用规则。';
@@ -340,7 +340,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get help_opts_02 =>
-      '常驻后台模式可提高消息送达稳定性（尤其是系统通知），但会明显增加耗电。启用后，通知栏会显示常驻通知。除非确有需要，不建议开启。';
+      '常驻后台模式可提高消息送达稳定性，但会明显增加耗电。启用后，通知栏会显示常驻通知。除非确有需要，不建议开启。';
 
   @override
   String get help_opts_03 =>
@@ -386,6 +386,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get help_ntfy_04 => '默认使用官方 ntfy.sh 服务器，但也可以指定自定义服务器。';
+
+  @override
+  String get gotify_server => '服务器 URL';
+
+  @override
+  String get gotify_token => '应用令牌';
+
+  @override
+  String get gotify_tokenInfo => '在 Gotify 中创建应用并复制其令牌';
+
+  @override
+  String get gotify_priority => '优先级';
+
+  @override
+  String get help_gotify_01 => '在 Gotify 中打开「应用」并创建一个应用，然后复制生成的令牌。';
+
+  @override
+  String get help_gotify_02 => '添加 Gotify 规则，输入服务器 URL（例如 https://gotify.example.com）和应用令牌。';
 
   @override
   String get help_smtp_01 =>
@@ -442,9 +460,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get consent_item_03 => '只有在启用相应功能时，应用才会请求敏感权限。';
-
-  @override
-  String get consent_details => '了解更多：';
 
   @override
   String get consent_privacyPolicy => '隐私政策';

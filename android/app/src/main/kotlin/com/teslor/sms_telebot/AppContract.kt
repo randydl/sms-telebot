@@ -4,16 +4,13 @@
 package com.teslor.sms_telebot
 
 import android.content.Context
-import android.text.format.DateFormat
 import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,13 +69,7 @@ object MessageHelpers {
     ): FormattedMessage {
         val dt = Instant.ofEpochMilli(receivedAt)
             .atZone(ZoneId.systemDefault()).toLocalDateTime()
-        val pattern = if (dt.toLocalDate() == LocalDate.now()) {
-            "HH:mm"
-        } else {
-            val currentLocale = Locale.getDefault()
-            DateFormat.getBestDateTimePattern(currentLocale, "ddMMHHmm")
-        }
-        val time = dt.format(DateTimeFormatter.ofPattern(pattern))
+        val time = dt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
 
         val customFormatJson = sets["customFormatJson"].orEmpty()
         val deviceLabel = sets["deviceLabel"].orEmpty()
@@ -94,7 +85,7 @@ object MessageHelpers {
             else -> ""
         }
         val emoji = when (type) {
-            "sms" -> "💬" "call" -> "📞" "push" -> "🔔" "sys" -> "🔋" else -> "🤖"
+            "sms" -> "💬" "call" -> "📞" "push" -> "🔔" else -> "🤖"
         }
 
         val defaultFormattedMessage = when (provider) {
@@ -105,7 +96,7 @@ object MessageHelpers {
                 FormattedMessage("", "$emoji <b>$s</b> $text")
             }
 
-            SendProviderId.NTFY -> {
+            SendProviderId.NTFY, SendProviderId.GOTIFY -> {
                 val text = "🕒 $time$lb" + if (body.isNotBlank()) "\n$body" else ""
                 FormattedMessage("$emoji $sender", text)
             }
@@ -194,9 +185,8 @@ object MessageHelpers {
     fun previewFormat(sets: Map<String, String>): List<Map<String, String>> {
         val previews = mutableListOf<Map<String, String>>()
         for (provider in SendProviderId.list) {
-            for (type in listOf("sms", "call", "push", "sys")) {
+            for (type in listOf("sms", "call", "push")) {
                 val (sender, text) = when (type) {
-                    "sys" -> sets["l10nBattery"].orEmpty() to "${sets["l10nLowBattery"].orEmpty()}: 15%"
                     "call" -> "+12345678900" to ""
                     "push" -> "Gmail" to sets["l10nHello"].orEmpty()
                     else -> "+12345678900" to sets["l10nHello"].orEmpty()

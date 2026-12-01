@@ -19,10 +19,6 @@
       "push": {
         "title": "📢 <b>$sender</b>",
         "message": "$text\n<i>$date(dd MMM yyyy, HH:mm:ss)</i>\n<i>$device</i>"
-      },
-      "sys": {
-        "title": "📱 <b>$sender</b>",
-        "message": "$text\n<i>$date(dd MMM yyyy, HH:mm:ss)</i>\n<i>$device</i>"
       }
     },
     "ntfy": {
@@ -37,9 +33,20 @@
       "push": {
         "title": "📢 $sender",
         "message": "$text\n$date(dd MMM yyyy, HH:mm:ss)\n$device"
+      }
+    },
+
+    "gotify": {
+      "sms": {
+        "title": "✉️ $sender",
+        "message": "$text\n$date(dd MMM yyyy, HH:mm:ss)\n$device (SIM $slot, $carrier)"
       },
-      "sys": {
-        "title": "📱 $sender",
+      "call": {
+        "title": "☎️ $sender",
+        "message": "$date(dd MMM yyyy, HH:mm:ss)\n$device (SIM $slot, $carrier)"
+      },
+      "push": {
+        "title": "📢 $sender",
         "message": "$text\n$date(dd MMM yyyy, HH:mm:ss)\n$device"
       }
     },
@@ -55,10 +62,6 @@
       "push": {
         "title": "$sender",
         "message": "$text\n\n$date(dd MMM yyyy, HH:mm:ss)\n$device\n📢 $sender"
-      },
-      "sys": {
-        "title": "$sender",
-        "message": "$text\n\n$date(dd MMM yyyy, HH:mm:ss)\n📱 $device"
       }
     },
     "sms": {
@@ -71,10 +74,6 @@
         "message": "$date(dd MMM yyyy, HH:mm:ss)\n$device (SIM $slot, $carrier)"
       },
       "push": {
-        "title": "$sender",
-        "message": "$text\n$date(dd MMM yyyy, HH:mm:ss)\n$device"
-      },
-      "sys": {
         "title": "$sender",
         "message": "$text\n$date(dd MMM yyyy, HH:mm:ss)\n$device"
       }

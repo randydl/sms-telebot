@@ -3,7 +3,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../constants.dart';
 import '../service.dart';
 
-enum Channel { telegram, ntfy, smtp, sms }
+enum Channel { telegram, ntfy, gotify, smtp, sms }
 const linkColor = Color.fromARGB(255, 0, 75, 204);
 
 class HelpPage extends StatefulWidget {
@@ -18,6 +18,7 @@ class _HelpPageState extends State<HelpPage> {
   final List<(Channel, String)> _channelTabs = const [
     (Channel.telegram, 'Telegram'),
     (Channel.ntfy, 'ntfy'),
+    (Channel.gotify, 'Gotify'),
     (Channel.smtp, 'SMTP'),
     (Channel.sms, 'SMS'),
   ];
@@ -59,6 +60,10 @@ class _HelpPageState extends State<HelpPage> {
       l10n.help_ntfy_03,
       l10n.help_ntfy_04,
     ];
+    final gotifyItems = [
+      l10n.help_gotify_01,
+      l10n.help_gotify_02,
+    ];
     final smtpItems = [
       l10n.help_smtp_01,
       l10n.help_smtp_02,
@@ -84,6 +89,7 @@ class _HelpPageState extends State<HelpPage> {
       ...switch (_selectedChannel) {
         Channel.telegram => tbotItems,
         Channel.ntfy => ntfyItems,
+        Channel.gotify => gotifyItems,
         Channel.smtp => smtpItems,
         Channel.sms => smsItems,
       },

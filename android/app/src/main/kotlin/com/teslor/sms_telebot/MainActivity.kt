@@ -115,8 +115,6 @@ class MainActivity : FlutterActivity() {
                         val sets = (call.argument<Map<String, String>>("sets") ?: emptyMap()) + mapOf(
                             "l10nSms" to getString(R.string.sms),
                             "l10nCall" to getString(R.string.call),
-                            "l10nBattery" to getString(R.string.battery),
-                            "l10nLowBattery" to getString(R.string.low_battery),
                         )
                         try {
                             result.success(MessageHelpers.previewFormat(sets))
@@ -200,23 +198,39 @@ class MainActivity : FlutterActivity() {
                     }
 
                     "getInstalledApps" -> {
+                        val includeAll = call.argument<Boolean>("all") ?: false
+
                         lifecycleScope.launch(Dispatchers.IO) {
                             try {
                                 val pm = packageManager
-                                val intent = Intent(Intent.ACTION_MAIN).apply {
-                                    addCategory(Intent.CATEGORY_LAUNCHER)
+                                val appsInfo = if (includeAll) {
+                                    pm.getInstalledApplications(0).mapNotNull { appInfo ->
+                                        val pkg = appInfo.packageName
+                                        if (pkg == packageName) return@mapNotNull null
+                                        mapOf(
+                                            "packageName" to pkg,
+                                            "name" to appInfo.loadLabel(pm).toString().ifBlank { pkg }
+                                        )
+                                    }
+                                } else {
+                                    val intent = Intent(Intent.ACTION_MAIN).apply {
+                                        addCategory(Intent.CATEGORY_LAUNCHER)
+                                    }
+                                    pm.queryIntentActivities(intent, 0).mapNotNull { appInfo ->
+                                        val pkg = appInfo.activityInfo.packageName
+                                        if (pkg == packageName) return@mapNotNull null
+                                        mapOf(
+                                            "packageName" to pkg,
+                                            "name" to appInfo.loadLabel(pm).toString().ifBlank { pkg }
+                                        )
+                                    }
                                 }
-                                val appsInfo = pm.queryIntentActivities(intent, 0)
-                                val appList = appsInfo.mapNotNull { appInfo ->
-                                    val pkg = appInfo.activityInfo.packageName
-                                    if (pkg == packageName) return@mapNotNull null
-                                    val name = appInfo.loadLabel(pm).toString()
-                                    mapOf("packageName" to pkg, "name" to name)
-                                }
-                                .distinctBy { it["packageName"] }
-                                .sortedBy { (it["name"] ?: "").lowercase() }
 
-                                result.success(appList)
+                                result.success(
+                                    appsInfo
+                                        .distinctBy { it["packageName"] }
+                                        .sortedBy { (it["name"] ?: "").lowercase() }
+                                )
                             } catch (e: Exception) {
                                 AppLog.e(TAG, "Failed to get installed apps", e)
                                 result.success(emptyList<Map<String, String>>())

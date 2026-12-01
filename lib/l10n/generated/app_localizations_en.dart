@@ -264,10 +264,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_forwardPushes => 'Push notifications';
 
   @override
-  String get settings_notifyLowBattery => 'Low battery';
-
-  @override
-  String get settings_notifyChargerState => 'Charger connection';
+  String get settings_onlyWhenLocked =>
+      'Forward only when locked';
 
   @override
   String get settings_enableForeground => 'Always run in background';
@@ -301,9 +299,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushed_apps => 'Applications';
+  @override
+  String get pushed_showAll => 'Show all apps';
 
   @override
-  String get pushed_search => 'Search';
+  String get pushed_selectAll => 'Select all';
 
   @override
   String pushed_total(Object count) {
@@ -323,14 +323,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get help_appInfo =>
-      'Smart forwarding of incoming SMS and calls, push notifications, and battery status alerts.';
+      'Smart forwarding of incoming SMS, calls, and push notifications.';
 
   @override
   String get help_info => 'Intro';
 
   @override
   String get help_info_01 =>
-      'Forward messages to Telegram, ntfy, email, or via SMS. Configure multiple destinations easily!';
+      'Forward messages to Telegram, ntfy, Gotify, email, or via SMS. Configure multiple destinations easily!';
 
   @override
   String get help_info_02 =>
@@ -346,7 +346,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get help_opts_02 =>
-      'Permanent background mode improves delivery reliability (especially for system notifications) but uses more battery. A persistent notification will appear in the notification shade. Enable only when necessary.';
+      'Permanent background mode improves delivery reliability but uses more battery. A persistent notification will appear in the notification shade. Enable only when necessary.';
 
   @override
   String get help_opts_03 =>
@@ -403,6 +403,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get help_ntfy_04 =>
       'The official ntfy.sh server is used by default, but you can specify a custom server.';
+
+  @override
+  String get gotify_server => 'Server URL';
+
+  @override
+  String get gotify_token => 'App token';
+
+  @override
+  String get gotify_tokenInfo => 'Create an app in Gotify and copy its token';
+
+  @override
+  String get gotify_priority => 'Priority';
+
+  @override
+  String get help_gotify_01 => 'In Gotify, open Apps and create an application; copy the generated token.';
+
+  @override
+  String get help_gotify_02 => 'Add a Gotify rule, enter your server URL (e.g. https://gotify.example.com) and the app token.';
 
   @override
   String get help_smtp_01 =>
@@ -466,9 +484,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get consent_item_03 =>
       'Sensitive permissions are requested only when you enable the corresponding features.';
-
-  @override
-  String get consent_details => 'Learn more: ';
 
   @override
   String get consent_privacyPolicy => 'Privacy Policy';

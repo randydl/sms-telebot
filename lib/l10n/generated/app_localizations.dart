@@ -596,17 +596,11 @@ abstract class AppLocalizations {
   /// **'Push notifications'**
   String get settings_forwardPushes;
 
-  /// No description provided for @settings_notifyLowBattery.
+  /// No description provided for @settings_onlyWhenLocked.
   ///
   /// In en, this message translates to:
-  /// **'Low battery'**
-  String get settings_notifyLowBattery;
-
-  /// No description provided for @settings_notifyChargerState.
-  ///
-  /// In en, this message translates to:
-  /// **'Charger connection'**
-  String get settings_notifyChargerState;
+  /// **'Forward only when locked'**
+  String get settings_onlyWhenLocked;
 
   /// No description provided for @settings_enableForeground.
   ///
@@ -674,11 +668,18 @@ abstract class AppLocalizations {
   /// **'Applications'**
   String get pushed_apps;
 
-  /// No description provided for @pushed_search.
+  /// No description provided for @pushed_showAll.
   ///
   /// In en, this message translates to:
-  /// **'Search'**
-  String get pushed_search;
+  /// **'Show all apps'**
+  String get pushed_showAll;
+
+
+  /// No description provided for @pushed_selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get pushed_selectAll;
 
   /// No description provided for @pushed_total.
   ///
@@ -707,7 +708,7 @@ abstract class AppLocalizations {
   /// No description provided for @help_appInfo.
   ///
   /// In en, this message translates to:
-  /// **'Smart forwarding of incoming SMS and calls, push notifications, and battery status alerts.'**
+  /// **'Smart forwarding of incoming SMS, calls, and push notifications.'**
   String get help_appInfo;
 
   /// No description provided for @help_info.
@@ -719,7 +720,7 @@ abstract class AppLocalizations {
   /// No description provided for @help_info_01.
   ///
   /// In en, this message translates to:
-  /// **'Forward messages to Telegram, ntfy, email, or via SMS. Configure multiple destinations easily!'**
+  /// **'Forward messages to Telegram, ntfy, Gotify, email, or via SMS. Configure multiple destinations easily!'**
   String get help_info_01;
 
   /// No description provided for @help_info_02.
@@ -743,7 +744,7 @@ abstract class AppLocalizations {
   /// No description provided for @help_opts_02.
   ///
   /// In en, this message translates to:
-  /// **'Permanent background mode improves delivery reliability (especially for system notifications) but uses more battery. A persistent notification will appear in the notification shade. Enable only when necessary.'**
+  /// **'Permanent background mode improves delivery reliability but uses more battery. A persistent notification will appear in the notification shade. Enable only when necessary.'**
   String get help_opts_02;
 
   /// No description provided for @help_opts_03.
@@ -829,6 +830,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The official ntfy.sh server is used by default, but you can specify a custom server.'**
   String get help_ntfy_04;
+
+  /// No description provided for @gotify_server.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get gotify_server;
+
+  /// No description provided for @gotify_token.
+  ///
+  /// In en, this message translates to:
+  /// **'App token'**
+  String get gotify_token;
+
+  /// No description provided for @gotify_tokenInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an app in Gotify and copy its token'**
+  String get gotify_tokenInfo;
+
+  /// No description provided for @gotify_priority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get gotify_priority;
+
+  /// No description provided for @help_gotify_01.
+  ///
+  /// In en, this message translates to:
+  /// **'In Gotify, open Apps and create an application; copy the generated token.'**
+  String get help_gotify_01;
+
+  /// No description provided for @help_gotify_02.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Gotify rule, enter your server URL (e.g. https://gotify.example.com) and the app token.'**
+  String get help_gotify_02;
 
   /// No description provided for @help_smtp_01.
   ///
@@ -925,12 +962,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sensitive permissions are requested only when you enable the corresponding features.'**
   String get consent_item_03;
-
-  /// No description provided for @consent_details.
-  ///
-  /// In en, this message translates to:
-  /// **'Learn more: '**
-  String get consent_details;
 
   /// No description provided for @consent_privacyPolicy.
   ///

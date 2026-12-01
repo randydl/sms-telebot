@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../service.dart';
 import '../state.dart';
-import '../styles.dart';
 import '../widgets/action_button.dart';
 
 class PushedAppsPage extends StatefulWidget {
@@ -15,55 +14,87 @@ class PushedAppsPage extends StatefulWidget {
 }
 
 class _PushedAppsPageState extends State<PushedAppsPage> {
-  final TextEditingController _searchController = TextEditingController();
-
   List<Map<String, String>> _allApps = [];
-  final Map<String, Map<String, dynamic>> _savedApps = {};
   Set<String> _initialPackages = {};
   Set<String> _selectedPackages = {};
 
+  bool _showAll = false;
   bool _isLoading = true;
   bool _isInputChanged = false;
   bool? _saveResult;
-  String _searchQuery = '';
+  int _loadRequest = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _initialize();
   }
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadData() async {
+  Future<void> _initialize() async {
     final appState = context.read<AppState>();
-
-    _savedApps.clear();
     final decoded = appState.pushedAppsJson.isNotEmpty ? safeDecode(appState.pushedAppsJson) : null;
-    if (decoded is List) {
-      for (final item in decoded) {
-        final pkg = item['pkg']?.toString() ?? '';
-        if (pkg.isNotEmpty) _savedApps[pkg] = Map<String, dynamic>.from(item);
-      }
-    }
-    final savedPackages = _savedApps.keys.toSet();
-    final apps = await getInstalledAppsNative();
+    final savedPackages = decoded is List
+        ? decoded.whereType<Map>().map((item) => item['pkg']?.toString() ?? '').where((pkg) => pkg.isNotEmpty).toSet()
+        : <String>{};
 
-    if (!mounted) return;
+    _initialPackages = savedPackages;
+    _selectedPackages = Set<String>.from(savedPackages);
+    await _loadApps();
+  }
+
+  Future<void> _loadApps() async {
+    final request = ++_loadRequest;
+    final showAll = _showAll;
+    if (!_isLoading) setState(() => _isLoading = true);
+
+    final apps = await getInstalledAppsNative(all: showAll);
+    if (!mounted || request != _loadRequest) return;
+
     setState(() {
       _allApps = apps;
-      _initialPackages = Set<String>.from(savedPackages);
-      _selectedPackages = Set<String>.from(savedPackages);
       _isLoading = false;
     });
   }
 
+  void _toggleShowAll(bool value) {
+    setState(() => _showAll = value);
+    _loadApps();
+  }
+
   bool _areSetsEqual(Set<String> a, Set<String> b) {
     return a.length == b.length && a.containsAll(b);
+  }
+
+  int get _selectedVisibleCount {
+    var count = 0;
+    for (final app in _allApps) {
+      if (_selectedPackages.contains(app['packageName'] ?? '')) count++;
+    }
+    return count;
+  }
+
+  /// Tri-state of the select-all checkbox:
+  /// true = all apps selected, false = none, null = partial selection
+  bool? get _selectAllValue {
+    if (_allApps.isEmpty) return false;
+    final selected = _selectedVisibleCount;
+    if (selected == 0) return false;
+    if (selected == _allApps.length) return true;
+    return null;
+  }
+
+  void _onToggleSelectAll() {
+    setState(() {
+      if (_selectAllValue == true) {
+        _selectedPackages.clear();
+      } else {
+        _selectedPackages
+          ..clear()
+          ..addAll(_allApps.map((app) => app['packageName'] ?? ''));
+      }
+      _isInputChanged = !_areSetsEqual(_initialPackages, _selectedPackages);
+      _saveResult = null;
+    });
   }
 
   void _onToggleApp(String packageName, bool isSelected) {
@@ -79,19 +110,15 @@ class _PushedAppsPageState extends State<PushedAppsPage> {
   }
 
   Future<void> _saveApps() async {
-    final pushedApps = [
-      for (final pkg in _selectedPackages.toList()..sort()) _savedApps[pkg] ?? {'pkg': pkg},
-    ];
+    final packages = _selectedPackages.toList()..sort();
     await context.read<AppState>().updatePushedApps(
-      pushedApps.isEmpty ? '' : jsonEncode(pushedApps)
+      packages.isEmpty ? '' : jsonEncode([
+        for (final pkg in packages) {'pkg': pkg},
+      ]),
     );
 
     if (!mounted) return;
     setState(() {
-      _savedApps..clear()..addAll({
-        for (final item in pushedApps) item['pkg']: item,
-      });
-
       _initialPackages = Set<String>.from(_selectedPackages);
       _isInputChanged = false;
       _saveResult = true;
@@ -103,13 +130,7 @@ class _PushedAppsPageState extends State<PushedAppsPage> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
-    final filteredApps = (_searchQuery.isEmpty
-      ? List<Map<String, String>>.from(_allApps)
-      : _allApps.where((app) {
-        final name = (app['name'] ?? '').toLowerCase();
-        final pkg = (app['packageName'] ?? '').toLowerCase();
-        return name.contains(_searchQuery) || pkg.contains(_searchQuery);
-      }).toList())
+    final sortedApps = List<Map<String, String>>.from(_allApps)
       ..sort((a, b) {
         final aPkg = a['packageName'] ?? '';
         final bPkg = b['packageName'] ?? '';
@@ -126,29 +147,19 @@ class _PushedAppsPageState extends State<PushedAppsPage> {
         centerTitle: true,
         elevation: 2,
       ),
-      body: _isLoading
-        ? const Center(child: CircularProgressIndicator())
-        : Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: TextField(
-                controller: _searchController,
-                decoration: CustomStyle.compactInput(
-                  labelText: l10n.pushed_search,
-                  prefixIcon: const Icon(Icons.search, applyTextScaling: true),
-                  suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                      icon: const Icon(Icons.clear, applyTextScaling: true),
-                      onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); },
-                    )
-                    : null,
-                ),
-                onChanged: (value) {
-                  setState(() => _searchQuery = value.trim().toLowerCase());
-                },
-              ),
-            ),
+      body: Column(
+        children: [
+          SwitchListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
+            title: Text(l10n.pushed_showAll, style: const TextStyle(fontSize: 16)),
+            value: _showAll,
+            onChanged: _toggleShowAll,
+          ),
+          const Divider(height: 1),
+          if (_isLoading)
+            const Expanded(child: Center(child: CircularProgressIndicator()))
+          else ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
               child: Row(
@@ -161,7 +172,7 @@ class _PushedAppsPageState extends State<PushedAppsPage> {
                     ),
                   ),
                   Text(
-                    l10n.pushed_selected(_selectedPackages.length),
+                    l10n.pushed_selected(_selectedVisibleCount),
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.bold, color: theme.colorScheme.primary,
                     ),
@@ -170,14 +181,27 @@ class _PushedAppsPageState extends State<PushedAppsPage> {
               ),
             ),
             const Divider(height: 1),
+            CheckboxListTile(
+              dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
+              tristate: true,
+              value: _selectAllValue,
+              onChanged: (_) => _onToggleSelectAll(),
+              title: Text(
+                l10n.pushed_selectAll,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+            ),
+            const Divider(height: 1),
             Expanded(
-              child: filteredApps.isEmpty
+              child: sortedApps.isEmpty
                 ? Center(child: Text(l10n.pushed_notFound))
                 : ListView.separated(
-                  itemCount: filteredApps.length,
+                  itemCount: sortedApps.length,
                   separatorBuilder: (context, index) => const Divider(height: 1),
                   itemBuilder: (context, index) {
-                    final app = filteredApps[index];
+                    final app = sortedApps[index];
                     final pkg = app['packageName'] ?? '';
                     final name = app['name'] ?? pkg;
                     final isSelected = _selectedPackages.contains(pkg);
@@ -201,7 +225,8 @@ class _PushedAppsPageState extends State<PushedAppsPage> {
                 ),
             ),
           ],
-        ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         child: ActionButton(
           label: l10n.action_save,

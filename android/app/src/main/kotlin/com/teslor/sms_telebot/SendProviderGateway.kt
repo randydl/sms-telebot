@@ -108,9 +108,10 @@ internal object HttpUtils {
 object SendProviderId {
     const val TELEGRAM = "telegram_bot"
     const val NTFY = "ntfy_server"
+    const val GOTIFY = "gotify_server"
     const val SMTP = "smtp_server"
     const val SMS = "sms_gateway"
-    val list = listOf(TELEGRAM, NTFY, SMTP, SMS)
+    val list = listOf(TELEGRAM, NTFY, GOTIFY, SMTP, SMS)
 }
 
 data class SendProviderPayload(
@@ -174,6 +175,7 @@ object SendProviderGateway {
     private val providers: Map<String, SendProvider> = listOf(
         TelegramProvider,
         NtfyProvider,
+        GotifyProvider,
         SmtpProvider,
         SmsProvider,
     ).associateBy { it.id }
@@ -408,6 +410,99 @@ object NtfyProvider : SendProvider {
             val json = JSONObject(responseBody)
             val message = json.optString("error", "")
             message.ifBlank { null }
+        } catch (_: Exception) {
+            responseBody.trim().ifBlank { null }
+        }
+    }
+}
+
+// ================================================================================
+// GOTIFY PROVIDER
+// ================================================================================
+
+object GotifyProvider : SendProvider {
+    override val id: String = SendProviderId.GOTIFY
+    override val requiresNetwork: Boolean = true
+
+    override fun send(context: Context, configJson: String, secret: String, type: String, payload: SendProviderPayload): SendProviderResult {
+        if (configJson.isBlank()) {
+            return buildResult(ResultCode.INVALID_PARAMS, "empty configuration")
+        }
+
+        return try {
+            val json = JSONObject(configJson)
+            val serverUrl = json.optString("serverUrl", "").trimEnd('/')
+            val priority = json.optInt("priority", 5)
+
+            if (serverUrl.isBlank()) {
+                return buildResult(ResultCode.INVALID_PARAMS, "server URL is required")
+            }
+            if (secret.isBlank()) {
+                return buildResult(ResultCode.INVALID_PARAMS, "app token is required")
+            }
+
+            val fMessage = MessageHelpers.format(
+                provider = id,
+                type = type,
+                sender = payload.sender,
+                body = payload.body,
+                simInfo = payload.simInfo,
+                receivedAt = payload.receivedAt,
+                sets = payload.sets,
+            )
+
+            val payloadJson = JSONObject().apply {
+                if (fMessage.title.isNotBlank()) put("title", fMessage.title)
+                if (fMessage.text.isNotBlank()) put("message", fMessage.text)
+                put("priority", priority)
+            }
+
+            sendRequest(serverUrl, secret, payloadJson)
+        } catch (e: Exception) {
+            buildResult(ResultCode.UNEXPECTED_ERROR, e.message ?: "unexpected error", exception = e)
+        }
+    }
+
+    private fun sendRequest(serverUrl: String, appToken: String, payloadJson: JSONObject): SendProviderResult {
+        val mediaType = "application/json; charset=utf-8".toMediaType()
+        val requestBody = payloadJson.toString().toRequestBody(mediaType)
+        val request = Request.Builder()
+            .url("$serverUrl/message")
+            .header("X-Gotify-Key", appToken)
+            .post(requestBody)
+            .build()
+
+        return try {
+            HttpUtils.client.newCall(request).execute().use { response ->
+                mapHttpStatus(response.code, response.body?.string())
+            }
+        } catch (e: Exception) {
+            val code = if (HttpUtils.isTimeoutError(e)) {
+                ResultCode.NETWORK_TIMEOUT
+            } else {
+                ResultCode.NETWORK_ERROR
+            }
+            buildResult(code, e.message ?: "network error", shouldRetry = true)
+        }
+    }
+
+    private fun mapHttpStatus(code: Int, responseBody: String?): SendProviderResult {
+        if (code in 200..299) return buildResult(ResultCode.OK)
+        val mappedCode = HttpUtils.getErrorCode(code)
+        val errorMessage = parseErrorMessage(responseBody)
+        return buildResult(
+            mappedCode,
+            errorMessage ?: HttpUtils.getErrorMessage(code),
+            HttpUtils.isRetryable(mappedCode)
+        )
+    }
+
+    private fun parseErrorMessage(responseBody: String?): String? {
+        if (responseBody.isNullOrBlank()) return null
+        return try {
+            val json = JSONObject(responseBody)
+            val message = json.optString("errorDescription", "")
+            message.ifBlank { json.optString("error", "") }.ifBlank { null }
         } catch (_: Exception) {
             responseBody.trim().ifBlank { null }
         }

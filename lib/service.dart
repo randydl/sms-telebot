@@ -119,7 +119,7 @@ String getLocalizedError(AppLocalizations l10n, String code, [String? provider])
     'smtp_address_rejected' => l10n.error_smtpAddressRejected,
     'smtp_error' => l10n.error_smtpError,
     'unauthorized' => switch (provider) {
-      ProviderId.telegram || ProviderId.ntfy => l10n.error_tbot_unauthorized,
+      ProviderId.telegram || ProviderId.ntfy || ProviderId.gotify => l10n.error_tbot_unauthorized,
       ProviderId.smtp => l10n.error_smtp_unauthorized,
       _ => l10n.error_unauthorized,
     },
@@ -288,9 +288,11 @@ Future<bool> requestNotificationListenerPermissionNative({bool openSettings = fa
   }
 }
 
-Future<List<Map<String, String>>> getInstalledAppsNative() async {
+Future<List<Map<String, String>>> getInstalledAppsNative({bool all = false}) async {
   try {
-    final result = await _mainChannel.invokeMethod<List<dynamic>>('getInstalledApps');
+    final result = await _mainChannel.invokeMethod<List<dynamic>>(
+      'getInstalledApps', {'all': all},
+    );
     if (result == null) return [];
     return result.map((item) => Map<String, String>.from(item as Map)).toList();
   } catch (_) {

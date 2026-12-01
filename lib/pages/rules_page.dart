@@ -48,6 +48,7 @@ class RulesPage extends StatelessWidget {
     return switch (provider) {
       ProviderId.telegram => 'Telegram',
       ProviderId.ntfy => 'ntfy',
+      ProviderId.gotify => 'Gotify',
       ProviderId.smtp => 'SMTP',
       ProviderId.sms => 'SMS',
       _ => provider,
@@ -58,6 +59,7 @@ class RulesPage extends StatelessWidget {
     return switch (provider) {
       ProviderId.telegram => Icons.telegram_outlined,
       ProviderId.ntfy => Icons.terminal_outlined,
+      ProviderId.gotify => Icons.notifications_active_outlined,
       ProviderId.smtp => Icons.email_outlined,
       ProviderId.sms => Icons.sms_outlined,
       _ => Icons.extension,

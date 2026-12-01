@@ -3,7 +3,9 @@
 
 package com.teslor.sms_telebot
 
+import android.app.KeyguardManager
 import android.content.Context
+import android.os.PowerManager
 import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
@@ -27,6 +29,19 @@ object MessageProcessor {
         receivedAt: Long
     ) {
         val dbManager = DbManager.getInstance(context)
+
+        // Global gate: when enabled, drop events while the user is actively
+        // using the device. Locked or screen off counts as "not in use"
+        // (the screen-off check also covers devices with no lock screen).
+        if (dbManager.getBoolSetting("onlyWhenLocked")) {
+            val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+            val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val inUse = keyguard?.isKeyguardLocked != true && power?.isInteractive == true
+            if (inUse) {
+                AppLog.d(TAG) { "Skipped while in use (type=$type sender=$sender)" }
+                return
+            }
+        }
 
         // Check if the message has already been processed in its time window
         if (dbManager.messageExists(id)) {
